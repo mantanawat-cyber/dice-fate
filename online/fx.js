@@ -24,7 +24,14 @@ const Fx = (() => {
   function setMuted(m) { muted = m; try { localStorage.setItem(MUTE, m ? '1' : '0'); } catch {} }
 
   /* ---------- ลูกเต๋า 3D ---------- */
-  let R, scene, cam, die, shadow, ring, stage, flatEl, zoom = 0;
+  let R, scene, cam, die, shadow, ring, stage, flatEl, zoom = 0, tableMesh, railMesh, rimLight, hemi;
+  // สีตามธีม (อ่านจากตัวแปร CSS --t3-* โดย app.js)
+  let T3 = { table: '#14705a', rail: '#ffb938', rim: '#ff4d8d', ground: '#5a2a80', conf: ['#ffc94a', '#ff3d6e', '#6fe7ff', '#8dff8a', '#ffffff'] };
+  function applyT3() {
+    if (!R) return;
+    tableMesh.material.color.set(T3.table); railMesh.material.color.set(T3.rail); rimLight.color.set(T3.rim); hemi.groundColor.set(T3.ground); draw();
+  }
+  function setTheme(o) { T3 = { ...T3, ...o }; applyT3(); }
   const FACE = [3, 4, 5, 2, 1, 6];           // ลำดับหน้า +x -x +y -y +z -z
   const NORM = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   function tex(v) {
@@ -49,17 +56,17 @@ const Fx = (() => {
     try {
       R = new THREE.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); stage.prepend(R.domElement);
       scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(36, 1, .1, 100);
-      scene.add(new THREE.HemisphereLight(0xfff4e0, 0x5a2a80, .85));
+      hemi = new THREE.HemisphereLight(0xfff4e0, 0x5a2a80, .85); scene.add(hemi);
       const sun = new THREE.DirectionalLight(0xffffff, .55); sun.position.set(-3, 6, 4); scene.add(sun);
-      const rim = new THREE.PointLight(0xff4d8d, .7, 20); rim.position.set(3, 2, -3); scene.add(rim);
-      const table = new THREE.Mesh(new THREE.CircleGeometry(3.3, 64), new THREE.MeshStandardMaterial({ color: 0x14705a, roughness: 1 })); table.rotation.x = -Math.PI / 2; table.position.y = -.02; scene.add(table);
-      const rail = new THREE.Mesh(new THREE.TorusGeometry(3.35, .17, 20, 90), new THREE.MeshStandardMaterial({ color: 0xffb938, metalness: .6, roughness: .3 })); rail.rotation.x = -Math.PI / 2; scene.add(rail);
+      const rim = new THREE.PointLight(0xff4d8d, .7, 20); rim.position.set(3, 2, -3); scene.add(rim); rimLight = rim;
+      const table = new THREE.Mesh(new THREE.CircleGeometry(3.3, 64), new THREE.MeshStandardMaterial({ color: 0x14705a, roughness: 1 })); table.rotation.x = -Math.PI / 2; table.position.y = -.02; scene.add(table); tableMesh = table;
+      const rail = new THREE.Mesh(new THREE.TorusGeometry(3.35, .17, 20, 90), new THREE.MeshStandardMaterial({ color: 0xffb938, metalness: .6, roughness: .3 })); rail.rotation.x = -Math.PI / 2; scene.add(rail); railMesh = rail;
       const fl = (map, s, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = y; scene.add(m); return m; };
       fl(blob('rgba(255,255,210,.22)'), 6.4, 0); shadow = fl(blob('rgba(0,0,0,.7)'), 2.6, .01); ring = fl(blob('rgba(255,210,90,.9)'), 4, .005); ring.material.opacity = 0;
       const geo = new THREE.BoxGeometry(1.4, 1.4, 1.4, 16, 16, 16), pos = geo.attributes.position, nor = geo.attributes.normal, v = new THREE.Vector3(), c = new THREE.Vector3(), r = .2, h = .7 - r, cl = a => Math.max(-h, Math.min(h, a));
       for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); c.set(cl(v.x), cl(v.y), cl(v.z)); v.sub(c).normalize(); nor.setXYZ(i, v.x, v.y, v.z); v.multiplyScalar(r).add(c); pos.setXYZ(i, v.x, v.y, v.z); }
       die = new THREE.Mesh(geo, FACE.map(n => new THREE.MeshStandardMaterial({ map: tex(n), roughness: .28, metalness: .05 }))); die.position.y = .7; scene.add(die);
-      new ResizeObserver(size).observe(stage); size(); return true;
+      new ResizeObserver(size).observe(stage); size(); applyT3(); return true;
     } catch (e) { R = null; die = null; flat.hidden = false; return false; }
   }
   function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!R || !w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); }
@@ -98,11 +105,11 @@ const Fx = (() => {
   /* ---------- พลุ + จังหวะลุ้น + จอสั่น ---------- */
   function confetti(canvas) {
     if (calm) return; const c = canvas, x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
-    const P = Array.from({ length: 150 }, (_, i) => ({ x: c.width / 2, y: c.height * .4, vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 2, c: ['#ffc94a', '#ff3d6e', '#6fe7ff', '#8dff8a', '#fff'][i % 5], a: Math.random() * 6 })); let n = 0;
+    const P = Array.from({ length: 150 }, (_, i) => ({ x: c.width / 2, y: c.height * .4, vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 2, c: T3.conf[i % T3.conf.length], a: Math.random() * 6 })); let n = 0;
     (function f() { x.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .4; p.vx *= .98; p.a += .2; x.fillStyle = p.c; x.fillRect(p.x, p.y, 9, 5 + Math.sin(p.a) * 5); }); if (++n < 140) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height); })();
   }
   function heartbeat() { for (let i = 0; i < 5; i++) { tone(70, .15, 'sine', .5, i * .75); tone(60, .15, 'sine', .4, i * .75 + .18); } }
   function loseSting() { buzz([200, 80, 300]); [523, 415, 330, 262].forEach((f, i) => tone(f, .35, 'sawtooth', .12, i * .17)); }
 
-  return { tone, buzz, init3d, show, throwDie, confetti, heartbeat, loseSting, setMuted, get muted() { return muted; }, get calm() { return calm; }, redraw: draw };
+  return { tone, buzz, setTheme, init3d, show, throwDie, confetti, heartbeat, loseSting, setMuted, get muted() { return muted; }, get calm() { return calm; }, redraw: draw };
 })();

@@ -9,6 +9,34 @@ const PRE = ['ดื่มหมด 1 แก้ว', 'ดื่มครึ่�
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 
+/* ---------- ธีมสี ---------- */
+const THEMES = [
+  { id: 'party', name: 'ปาร์ตี้ม่วง', emoji: '🎉', sw: ['#4a1f7a', '#ff6b8f', '#ffd96b'] },
+  { id: 'bar', name: 'บาร์เบียร์', emoji: '🍺', sw: ['#4a2a12', '#ff8a4c', '#ffe27a'] },
+  { id: 'casino', name: 'คาสิโน', emoji: '🎰', sw: ['#0f5a3a', '#ff5a66', '#ffd45a'] },
+  { id: 'neon', name: 'นีออน', emoji: '🌃', sw: ['#2a0a5e', '#ff5cb8', '#3df5ff'] },
+  { id: 'beach', name: 'ชายหาด', emoji: '🌴', sw: ['#35b8d8', '#ff8a65', '#ffe66d'] },
+];
+const THEME_KEY = 'dice-theme';
+function applyTheme(id, save) {
+  if (!THEMES.some(t => t.id === id)) id = 'party';
+  document.documentElement.setAttribute('data-theme', id);
+  if (save) { try { localStorage.setItem(THEME_KEY, id); } catch {} }
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  Fx.setTheme({ table: v('--t3-table'), rail: v('--t3-rail'), rim: v('--t3-rim'), ground: v('--t3-ground'), conf: v('--conf').split(',').map(x => x.trim()) });
+}
+function openThemes() {
+  let cur = 'party'; try { cur = localStorage.getItem(THEME_KEY) || 'party'; } catch {}
+  $('themeList').replaceChildren(...THEMES.map(t => {
+    const b = el('button', 'th' + (t.id === cur ? ' on' : ''));
+    const sw = el('span', 'sw'); t.sw.forEach(c => { const i = document.createElement('i'); i.style.background = c; sw.append(i); });
+    b.append(el('span', 'em', t.emoji), el('span', 'nm2', t.name), sw);
+    b.onclick = () => { applyTheme(t.id, true); $('themeSheet').hidden = true; };
+    return b;
+  }));
+  $('themeSheet').hidden = false;
+}
+
 /* ---------- กติกา (ฟังก์ชันล้วน) ---------- */
 const Rules = {
   list: room => Object.entries(room.players || {}).map(([uid, p]) => ({ uid, name: p.name, picks: p.picks || [], joinedAt: p.joinedAt || 0, seen: p.seen || 0 }))
@@ -339,6 +367,10 @@ function renderPlay() {
 async function boot() {
   try { db = await initDb(); } catch (e) { say('เชื่อมต่อฐานข้อมูลไม่ได้: ' + e.message); return; }
   realDb = db; uid = db.uid; window.__uid = uid;
+  { let t = 'party'; try { t = localStorage.getItem(THEME_KEY) || 'party'; } catch {} applyTheme(t); }
+  document.querySelectorAll('.themeBtn').forEach(b => { b.onclick = openThemes; });
+  $('themeClose').onclick = () => { $('themeSheet').hidden = true; };
+  $('themeSheet').onclick = e => { if (e.target === $('themeSheet')) $('themeSheet').hidden = true; };
   $('mockBanner').hidden = !db.mock;
   const nameVal = () => store.get(NAME) || '';
   $('goCreate').onclick = () => { say(''); exitSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 3 }; $('nameC').value = nameVal(); renderSetup(); };

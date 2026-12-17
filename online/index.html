@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ลูกเต๋าชี้ชะตา</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap">
+<style>
+:root{--ink:#fff6e6;--dim:#b9a9d6;--gold:#ffc94a;--hot:#ff3d6e;--ok:#8dff8a;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0,#4a1f7a,#1b0b38 55%,#0b0518) fixed #0b0518;color:var(--ink);font:16px/1.45 Kanit,system-ui,sans-serif;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 14px;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #6fe7ff;outline-offset:2px}
+input{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+input:focus{border-color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* โครงหน้าจอ: เนื้อหาด้านบน ปุ่มหลักติดด้านล่าง */
+.screen{display:flex;flex-direction:column;min-height:calc(100vh - 36px);min-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.foot{margin-top:auto;padding-top:16px}
+.top{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.top .back{width:44px;height:44px;padding:0;border-radius:14px;font-size:20px;display:grid;place-items:center}
+.top h2{margin:0;font-size:19px;font-weight:600}
+.sub{text-align:center;color:var(--dim);margin:6px 0 0}
+.hint{color:var(--dim);font-size:14px;margin:10px 0 0}
+.err{color:#ff8fa8;text-align:center;margin:2px 0}.err:empty{display:none}
+.banner{background:#3a2a00;border:1px solid var(--gold);color:var(--gold);border-radius:12px;padding:6px 10px;font-size:13px;margin:6px 0;text-align:center}
+
+/* ปุ่ม */
+.big{display:block;width:100%;border:0;border-radius:20px;background:linear-gradient(#ff6b8f,#e01d55);box-shadow:0 6px 0 #8c0c33,0 10px 26px rgba(255,40,100,.35);font-weight:800;font-size:21px;padding:14px;margin-top:12px;color:#fff}
+.big.gold{background:linear-gradient(#ffd96b,#ff9f2e);box-shadow:0 6px 0 #a0561a,0 10px 26px rgba(255,160,40,.3);color:#3a1600}
+.big.ghost{background:rgba(0,0,0,.3);box-shadow:none;border:1px solid var(--line);font-weight:600;font-size:18px;color:var(--ink)}
+.big:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #8c0c33}
+.big.gold:active:not(:disabled){box-shadow:0 2px 0 #a0561a}
+.big.ghost:active:not(:disabled){transform:none}
+.on{background:linear-gradient(#ffd96b,#ff9f2e);border-color:#ffe39a;color:#3a1600;font-weight:600}
+
+/* หน้าแรก */
+.hero{font-size:46px;font-weight:800;line-height:1.15;text-align:center;color:var(--gold);text-shadow:0 4px 0 #a0471a,0 0 28px rgba(255,170,60,.5);margin:24px 0 0}
+.art{display:block;width:100%;max-width:380px;max-height:32vh;margin:20px auto 0}
+
+/* กล่อง/แผง */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:12px}
+.panel h3{margin:0 0 10px;font-size:17px;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cnt button{padding:14px 0;border-radius:16px;font-size:30px;font-weight:800;line-height:1.1}
+.cnt button small{display:block;font-size:13px;font-weight:400}
+
+/* รหัสห้อง */
+.tiles{display:flex;gap:10px;justify-content:center;position:relative;margin:10px 0}
+.tile{width:60px;height:76px;border-radius:14px;background:#fff4e0;color:#2a1244;font-size:44px;font-weight:800;display:grid;place-items:center;box-shadow:0 4px 0 #c9a870}
+.tile.cur{outline:3px solid var(--gold)}
+#codeIn{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+.pun{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;text-align:center}
+.pun b{display:block;font-size:26px;color:var(--gold);font-weight:800;overflow-wrap:anywhere}
+.pun .dim{color:var(--dim);font-size:14px}
+.pun .edit{margin-top:6px;padding:4px 12px;font-size:14px}
+
+/* รายชื่อผู้เล่น */
+.who{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:11px 14px;margin-top:10px}
+.who.me{border-color:var(--gold)}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;line-height:1;color:#2a1244}
+.who .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.who .st{font-size:14px;font-weight:600;color:var(--dim);white-space:nowrap}
+.who .st.ok{color:var(--ok)}
+.x{border:0;background:none;color:#ff8fa8;padding:2px 8px}
+.avs{display:flex;gap:14px;flex-wrap:wrap}
+.avs>div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;max-width:64px}
+.avs span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* เลือกเลข */
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.nums button{height:104px;border-radius:20px;font-size:44px;font-weight:800;background:rgba(40,22,64,.75);box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.nums button.on{background:linear-gradient(#ffd96b,#ff9f2e);border-color:#ffe39a;color:#3a1600;box-shadow:0 5px 0 #a0561a}
+.chips{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:16px;min-height:48px}
+.chip{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(#ffd96b,#ff9f2e);border:2px solid #ffe39a;color:#3a1600;font-weight:800;font-size:20px;box-shadow:0 3px 0 #a0561a}
+.center{text-align:center}
+.wait-t{font-size:30px;font-weight:800;color:var(--gold);text-align:center;margin:12px 0 4px}
+
+/* ช่วงเล่น */
+.bar{display:flex;gap:8px;align-items:center}.bar button{padding:6px 12px}
+#rule{flex:1;text-align:center;color:var(--gold);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage{position:relative;height:min(46vh,340px);min-height:240px;margin:6px -16px}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#last{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-weight:600;font-size:18px;text-shadow:0 2px 8px #000;pointer-events:none;padding:0 12px}
+#flat{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:var(--gold)}
+#vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px rgba(255,20,70,.75);opacity:0;transition:opacity .3s}
+body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}15%{opacity:1}30%{opacity:.35}45%{opacity:.85}}
+.pl{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 10px;margin-top:8px}
+.pl.near{border-color:var(--hot);animation:glow 1s infinite alternate}.pl.me{border-color:var(--gold)}
+@keyframes glow{to{box-shadow:0 0 18px var(--hot)}}
+.balls{display:flex;gap:6px;margin-top:4px}
+.ball{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.35);border:2px solid var(--line);color:var(--dim);font-weight:800}
+.ball.hit{background:radial-gradient(circle at 35% 30%,#fff0a8,#ff9f2e);border-color:#ffe39a;color:#3a1600;animation:pop .4s}@keyframes pop{50%{transform:scale(1.35)}}
+#result{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(12,2,24,.78)}
+.card{width:min(100%,400px);max-height:100%;overflow:auto;text-align:center;border-radius:28px;padding:24px 18px;background:linear-gradient(#55153f,#250a3a);border:3px solid var(--gold);animation:in .5s cubic-bezier(.2,1.7,.4,1)}@keyframes in{from{transform:scale(.3);opacity:0}}
+.card .boom{font-size:64px;line-height:1.1}.card strong{display:block;font-size:40px;font-weight:800;color:var(--gold);overflow-wrap:anywhere}
+.card p{font-size:21px;margin:8px 0;overflow-wrap:anywhere}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}40%{transform:translate(8px,-5px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(5px,3px)}}
+</style>
+</head>
+<body>
+<!-- ภาพโต๊ะ+ลูกเต๋า ใช้ซ้ำ 2 หน้า -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="art" viewBox="0 0 350 240">
+  <ellipse cx="175" cy="150" rx="165" ry="78" fill="#14705a" stroke="#ffb938" stroke-width="9"/>
+  <ellipse cx="175" cy="205" rx="70" ry="9" fill="rgba(0,0,0,.35)"/>
+  <polygon points="175,32 252,68 175,104 98,68" fill="#fff3df"/>
+  <polygon points="98,68 175,104 175,188 98,152" fill="#efd9b4"/>
+  <polygon points="175,104 252,68 252,152 175,188" fill="#d9bf92"/>
+  <g fill="#2a1244"><ellipse cx="175" cy="68" rx="9" ry="5"/><ellipse cx="148" cy="68" rx="9" ry="5"/><ellipse cx="202" cy="68" rx="9" ry="5"/><ellipse cx="175" cy="55" rx="9" ry="5"/><ellipse cx="175" cy="81" rx="9" ry="5"/></g>
+  <g fill="#e01d55"><ellipse cx="120" cy="104" rx="7" ry="9"/><ellipse cx="136" cy="132" rx="7" ry="9"/><ellipse cx="152" cy="160" rx="7" ry="9"/><ellipse cx="200" cy="134" rx="8" ry="11"/><ellipse cx="228" cy="112" rx="8" ry="11"/></g>
+</symbol></svg>
+
+<main>
+<div class="banner" id="mockBanner" hidden>โหมดทดสอบในเครื่อง (ยังไม่ได้ตั้งค่า Firebase)</div>
+<p class="err" id="err" role="alert"></p>
+
+<!-- หน้าแรก -->
+<div class="screen" id="v-home" hidden>
+  <div class="hero">ลูกเต๋า<br>ชี้ชะตา</div>
+  <p class="sub">เลขของใครออกครบก่อน คนนั้นโดน!</p>
+  <svg class="art" viewBox="0 0 350 240" role="img" aria-label="ลูกเต๋าบนโต๊ะสีเขียว"><use href="#art"/></svg>
+  <div class="foot">
+    <button class="big" id="goCreate">สร้างห้อง</button>
+    <button class="big gold" id="goJoin">เข้าร่วมห้อง</button>
+    <p class="sub">เล่นได้ตั้งแต่ 2 คน</p>
+  </div>
+</div>
+
+<!-- ตั้งกติกา (สร้างห้อง / แก้ไขตอนเป็นหัวห้อง) -->
+<div class="screen" id="v-setup" hidden>
+  <div class="top"><button class="back" id="b-setup" aria-label="ย้อนกลับ">←</button><h2>ตั้งกติกา</h2></div>
+  <div class="panel" id="setName"><h3>ชื่อของคุณ</h3><input id="nameC" maxlength="20" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off"></div>
+  <div class="panel">
+    <h3>บทลงโทษ</h3>
+    <div class="row" id="presets"></div>
+    <p style="margin:10px 0 0"><input id="pun" maxlength="120" placeholder="หรือพิมพ์บทลงโทษเอง" aria-label="บทลงโทษ"></p>
+  </div>
+  <div class="panel">
+    <h3>เล่นคนละกี่ตัวเลข</h3>
+    <div class="cnt" id="counts"></div>
+    <p class="hint">ยิ่งเลือกหลายตัว ยิ่งได้ลุ้นนาน</p>
+  </div>
+  <div class="foot"><button class="big" id="saveSetup">สร้างห้อง</button></div>
+</div>
+
+<!-- เข้าร่วมห้อง -->
+<div class="screen" id="v-join" hidden>
+  <div class="top"><button class="back" id="b-join" aria-label="ย้อนกลับ">←</button><h2>เข้าร่วมห้อง</h2></div>
+  <p class="sub" style="margin-top:14px;font-weight:600;color:var(--ink)">รหัสห้อง</p>
+  <div class="tiles" id="joinTiles"><span class="tile"></span><span class="tile"></span><span class="tile"></span><span class="tile"></span><input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="รหัสห้อง 4 หลัก"></div>
+  <div class="panel"><h3>ชื่อของคุณ</h3><input id="nameJ" maxlength="20" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off"></div>
+  <div class="foot"><button class="big" id="doJoin">เข้าห้อง</button></div>
+</div>
+
+<!-- ล็อบบี้ -->
+<div class="screen" id="v-lobby" hidden>
+  <div class="top"><button class="back" id="b-lobby" aria-label="ออกจากห้อง">←</button><h2>ห้องของคุณ</h2></div>
+  <p class="sub">บอกรหัสนี้ให้เพื่อน</p>
+  <div class="tiles" id="codeTiles"></div>
+  <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><span class="dim" id="ln"></span><br><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
+  <h3 style="margin:18px 0 0;font-size:18px" id="lcount"></h3>
+  <div id="plist"></div>
+  <div class="foot">
+    <p class="sub" id="why" style="margin-bottom:0"></p>
+    <button class="big" id="start" hidden>เริ่มเกม</button>
+    <button class="big ghost" id="toPick">เลือกเลขของคุณ</button>
+  </div>
+</div>
+
+<!-- เลือกเลข -->
+<div class="screen" id="v-pick" hidden>
+  <div class="top"><button class="back" id="b-pick" aria-label="ย้อนกลับ">←</button><h2>เลือกเลขของคุณ</h2></div>
+  <div class="pun"><span class="dim">ถ้าเลขออกครบ คุณต้อง</span><b id="ppun"></b></div>
+  <p class="center" style="font-weight:600;margin:18px 0 0" id="pnum"></p>
+  <div class="nums" id="nums"></div>
+  <div class="chips"><span class="dim" style="color:var(--dim)">เลขของคุณ</span><span class="row" id="chips" style="flex-wrap:nowrap"></span></div>
+  <div class="foot"><button class="big" id="confirmPick">ยืนยันเลข</button></div>
+</div>
+
+<!-- รอเริ่มเกม -->
+<div class="screen" id="v-wait" hidden>
+  <div class="top"><button class="back" id="b-wait" aria-label="ออกจากห้อง">←</button><h2 id="wtitle"></h2></div>
+  <svg class="art" style="margin-top:4px" viewBox="0 0 350 240" aria-hidden="true"><use href="#art"/></svg>
+  <div class="wait-t" id="wmsg"></div>
+  <p class="sub">เลขล็อกแล้ว เปลี่ยนได้ในรอบถัดไป</p>
+  <div class="chips" id="wchips"></div>
+  <h3 style="margin:18px 0 8px;font-size:17px">ในห้องตอนนี้</h3>
+  <div class="avs" id="wavs"></div>
+  <div class="foot"><button class="big ghost" id="wEdit">แก้เลขของคุณ</button></div>
+</div>
+
+<!-- ช่วงเล่น -->
+<div id="v-play" hidden>
+  <div class="bar"><div id="rule"></div><button id="mute" aria-label="เปิดปิดเสียง"></button></div>
+  <div class="sub">รหัสห้อง <b id="pcode"></b></div>
+  <div id="stage"><div id="flat" hidden></div><div id="last" aria-live="polite"></div></div>
+  <div id="board"></div>
+  <button class="big" id="roll" hidden>🎲 ทอยลูกเต๋า</button>
+  <p class="sub" id="waitroll" hidden>รอหัวห้องทอยลูกเต๋า…</p>
+</div>
+</main>
+<div id="vig"></div>
+<div id="result" hidden role="dialog" aria-label="ผลรอบนี้"><div class="card"><div class="boom">💥</div>โดนแล้ว!<strong id="who"></strong><p id="what"></p>
+  <div id="hostbtns" hidden><button class="big" id="again">เล่นอีกรอบ</button><p><button id="edit">แก้บทลงโทษ / เลข</button></p></div>
+  <p class="sub" id="guestwait" hidden>รอหัวห้องเริ่มรอบใหม่…</p></div></div>
+<canvas id="fx"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="fx.js"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

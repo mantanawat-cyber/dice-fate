@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ผู้เล่นเข้าห้อง</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap">
+<style>
+body{margin:0}
+a{color:#ffc94a}a:hover{color:#ffe39a}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;overflow:hidden;padding:24px 20px 28px;display:flex;flex-direction:column;gap:16px;background:radial-gradient(120% 70% at 50% 0%, #4a1f7a 0%, #1b0b38 55%, #0b0518 100%);font-family:Kanit,sans-serif;color:#fff6e6">
+<div style="display:flex;gap:12px;align-items:center;"><a href="Main.dc.html" aria-label="ย้อนกลับ" style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff6e6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a><div style="font-size:20px;font-weight:600;color:#fff6e6;line-height:1.35;">เข้าร่วมห้อง</div></div>
+<div style="height:20px;flex-shrink:0"></div>
+<div style="font-size:18px;font-weight:600;color:#fff6e6;line-height:1.35;text-align:center">รหัสห้อง</div>
+<div style="display:flex;gap:10px;align-items:center;justify-content:center"><div style="width:62px;height:76px;border-radius:16px;background:#fff6e6;color:#2a1244;font-size:40px;font-weight:800;display:flex;align-items:center;justify-content:center">4</div><div style="width:62px;height:76px;border-radius:16px;background:#fff6e6;color:#2a1244;font-size:40px;font-weight:800;display:flex;align-items:center;justify-content:center">8</div><div style="width:62px;height:76px;border-radius:16px;background:#fff6e6;color:#2a1244;font-size:40px;font-weight:800;display:flex;align-items:center;justify-content:center">2</div><div style="width:62px;height:76px;border-radius:16px;background:#fff6e6;color:#2a1244;font-size:40px;font-weight:800;display:flex;align-items:center;justify-content:center">7</div></div>
+<div style="display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);border-radius:22px;box-sizing:border-box;padding:18px;margin-top:12px"><div style="font-size:18px;font-weight:600;color:#fff6e6;line-height:1.35;">ชื่อของคุณ</div><input aria-label="ชื่อของคุณ" value="ซี" style="height:56px;border-radius:16px;border:2px solid #ffc94a;background:rgba(0,0,0,0.3);color:#fff6e6;padding:0 16px;font:600 20px Kanit,sans-serif"></div>
+<div style="flex-grow:1"></div>
+<a href="Pick.dc.html" style="display:flex;align-items:center;justify-content:center;height:60px;flex-shrink:0;border-radius:20px;text-decoration:none;box-sizing:border-box;background:linear-gradient(#e8356a,#c8124a);box-shadow:0 6px 0 #7a0a2c;color:#ffffff;font-size:21px;font-weight:800">เข้าห้อง</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

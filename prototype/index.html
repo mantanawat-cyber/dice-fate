@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ลูกเต๋าชี้ชะตา</title>
+<meta name="claude:search" content="เกมปาร์ตี้บนมือถือ ทอยลูกเต๋า 3 มิติรับบทลงโทษ หัวห้องตั้งบทลงโทษและจำนวนเลข ผู้เล่นเลือกเลข 1 ถึง 6 ใครเลขออกครบก่อนโดน มีอนิเมชั่น เสียงลุ้น และพลุตอนจบรอบ">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap">
+<style>
+:root{--ink:#fff6e6;--dim:#b9a9d6;--gold:#ffc94a;--hot:#ff3d6e;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0,#4a1f7a,#1b0b38 55%,#0b0518) fixed #0b0518;color:var(--ink);font:16px/1.45 Kanit,system-ui,sans-serif;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 14px;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #6fe7ff;outline-offset:2px}
+input{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:11px 13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+h1{margin:6px 0 0;text-align:center;font-size:38px;font-weight:800;line-height:1.2;color:var(--gold);text-shadow:0 4px 0 #a0471a,0 0 28px rgba(255,170,60,.55)}
+.sub{text-align:center;color:var(--dim);margin:6px 0 0}
+section{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:14px}
+h2{font-size:17px;margin:0 0 10px;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.on{background:linear-gradient(#ffd96b,#ff9f2e);border-color:#ffe39a;color:#3a1600;font-weight:600}
+.big{width:100%;border:0;border-radius:20px;background:linear-gradient(#ff6b8f,#e01d55);box-shadow:0 6px 0 #8c0c33,0 10px 26px rgba(255,40,100,.4);font-weight:800;font-size:22px;padding:13px;margin-top:14px}
+.big:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #8c0c33}
+.p{border-top:1px solid var(--line);padding:12px 0}.p:first-child{border-top:0}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.nums{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.nums button{padding:8px 0;font-weight:800;font-size:18px}
+.x{border:0;background:none;color:var(--dim);padding:2px 8px}
+#play{display:flex;flex-direction:column;height:calc(100vh - 34px);height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(20px,env(safe-area-inset-bottom)));min-height:560px}
+.bar{display:flex;gap:8px;align-items:center}.bar button{padding:6px 12px}
+#rule{flex:1;text-align:center;color:var(--gold);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage{position:relative;flex:1;min-height:250px;margin:10px -14px}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#last{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-weight:600;font-size:18px;text-shadow:0 2px 8px #000;pointer-events:none;padding:0 12px}
+#flat{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:var(--gold)}
+#vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px rgba(255,20,70,.75);opacity:0;transition:opacity .3s}
+body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}15%{opacity:1}30%{opacity:.35}45%{opacity:.85}}
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;max-height:28vh;overflow:auto}
+.pl{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 10px;min-width:0}
+.pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.pl.near{border-color:var(--hot);animation:glow 1s infinite alternate}@keyframes glow{to{box-shadow:0 0 18px var(--hot)}}
+.balls{display:flex;gap:6px;margin-top:4px}
+.ball{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.35);border:2px solid var(--line);color:var(--dim);font-weight:800}
+.ball.hit{background:radial-gradient(circle at 35% 30%,#fff0a8,#ff9f2e);border-color:#ffe39a;color:#3a1600;animation:pop .4s}@keyframes pop{50%{transform:scale(1.35)}}
+#result{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(12,2,24,.78)}
+.card{width:min(100%,400px);max-height:100%;overflow:auto;text-align:center;border-radius:28px;padding:24px 18px;background:linear-gradient(#55153f,#250a3a);border:3px solid var(--gold);animation:in .5s cubic-bezier(.2,1.7,.4,1)}@keyframes in{from{transform:scale(.3);opacity:0}}
+.card .boom{font-size:64px;line-height:1.1}.card strong{display:block;font-size:40px;font-weight:800;color:var(--gold);overflow-wrap:anywhere}
+.card p{font-size:21px;margin:8px 0;overflow-wrap:anywhere}.card .row{justify-content:center}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}40%{transform:translate(8px,-5px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(5px,3px)}}
+</style>
+</head>
+<body>
+<main>
+<div id="setup">
+<h1>ลูกเต๋าชี้ชะตา</h1>
+<p class="sub">เลขของใครออกครบก่อน คนนั้นโดน!</p>
+<section>
+<h2>👑 หัวห้อง: บทลงโทษ</h2>
+<div class="row" id="presets"></div>
+<p style="margin:10px 0 0"><input id="pun" maxlength="120" placeholder="หรือพิมพ์บทลงโทษเอง" aria-label="บทลงโทษ"></p>
+<h2 style="margin-top:16px">เล่นคนละกี่ตัวเลข</h2>
+<div class="row" id="counts"></div>
+</section>
+<section>
+<h2>🙋 ผู้เล่น: ใส่ชื่อ แล้วเลือกเลข</h2>
+<form id="add" class="row" style="flex-wrap:nowrap"><input id="name" maxlength="20" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off"><button style="white-space:nowrap">+ เพิ่ม</button></form>
+<div id="list" style="margin-top:8px"></div>
+</section>
+<button class="big" id="start">เริ่มเกม</button>
+<p class="sub" id="why"></p>
+</div>
+
+<div id="play" hidden>
+<div class="bar"><button id="back" aria-label="กลับไปแก้ไข">←</button><div id="rule"></div><button id="mute" aria-label="เปิดปิดเสียง"></button></div>
+<div id="stage"><div id="flat" hidden></div><div id="last" aria-live="polite"></div></div>
+<div id="board"></div>
+<button class="big" id="roll">🎲 ทอยลูกเต๋า</button>
+</div>
+</main>
+<div id="vig"></div>
+<div id="result" hidden role="dialog" aria-label="ผลรอบนี้"><div class="card"><div class="boom">💥</div>โดนแล้ว!<strong id="who"></strong><p id="what"></p><button class="big" id="again">เล่นอีกรอบ</button><div class="row" style="margin-top:14px"><button id="edit">แก้บทลงโทษ / เลข</button></div></div></div>
+<canvas id="fx"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const PRE=["ร้องเพลง 1 ท่อน","เต้น 15 วินาที","ทำหน้าตลกให้ถ่ายรูป","เลี้ยงน้ำเพื่อน","วิดพื้น 10 ครั้ง"];
+const KEY="dice-fate-v1",$=id=>document.getElementById(id);
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let S={pun:PRE[0],n:3,players:[],play:false,rolls:[]},rolling=false,muted=false;
+try{muted=localStorage.getItem(KEY+"-mute")==="1"}catch{}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const ready=p=>p.picks.length===S.n;
+const left=p=>p.picks.filter(x=>!S.rolls.includes(x));
+const losers=()=>S.players.filter(p=>!left(p).length);
+const danger=()=>[...new Set(S.players.filter(p=>left(p).length===1).map(p=>left(p)[0]))].sort();
+const d6=()=>{const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>=252);return a[0]%6+1};
+
+/* เสียง */
+let ac;
+function tone(f,dur,type="sine",vol=.15,when=0,to){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}catch{}}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch{}};
+
+/* ลูกเต๋า 3D */
+let R,scene,cam,die,shadow,ring,sparks=[];
+const FACE=[3,4,5,2,1,6]; // ลำดับหน้า +x -x +y -y +z -z
+const NORM=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+function tex(v){const c=el("canvas");c.width=c.height=256;const x=c.getContext("2d");const g=x.createRadialGradient(100,90,20,128,128,200);g.addColorStop(0,"#fffdf6");g.addColorStop(1,"#f1dfc0");x.fillStyle=g;x.fillRect(0,0,256,256);
+ const m={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v];
+ m.forEach(i=>{const px=68+i%3*60,py=68+(i/3|0)*60,r=v===1?38:24;x.beginPath();x.arc(px,py,r,0,7);x.fillStyle=v===1||v===4?"#e01d55":"#2a1244";x.fill();x.beginPath();x.arc(px,py+3,r*.7,0,7);x.fillStyle="rgba(0,0,0,.22)";x.fill()});
+ const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function blob(inner){const c=el("canvas");c.width=c.height=128;const x=c.getContext("2d"),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,inner);g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+function init3d(){if(!window.THREE)return false;try{
+ R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));$("stage").prepend(R.domElement);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(36,1,.1,100);
+ scene.add(new THREE.HemisphereLight(0xfff4e0,0x5a2a80,.85));
+ const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(-3,6,4);scene.add(sun);
+ const rim=new THREE.PointLight(0xff4d8d,.7,20);rim.position.set(3,2,-3);scene.add(rim);
+ const table=new THREE.Mesh(new THREE.CircleGeometry(3.3,64),new THREE.MeshStandardMaterial({color:0x14705a,roughness:1}));table.rotation.x=-Math.PI/2;table.position.y=-.02;scene.add(table);
+ const rail=new THREE.Mesh(new THREE.TorusGeometry(3.35,.17,20,90),new THREE.MeshStandardMaterial({color:0xffb938,metalness:.6,roughness:.3}));rail.rotation.x=-Math.PI/2;scene.add(rail);
+ const flat=(map,s,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=y;scene.add(m);return m};
+ flat(blob("rgba(255,255,210,.22)"),6.4,0);shadow=flat(blob("rgba(0,0,0,.7)"),2.6,.01);ring=flat(blob("rgba(255,210,90,.9)"),4,.005);ring.material.opacity=0;
+ const geo=new THREE.BoxGeometry(1.4,1.4,1.4,16,16,16),pos=geo.attributes.position,nor=geo.attributes.normal,v=new THREE.Vector3(),c=new THREE.Vector3(),r=.2,h=.7-r,cl=a=>Math.max(-h,Math.min(h,a));
+ for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);c.set(cl(v.x),cl(v.y),cl(v.z));v.sub(c).normalize();nor.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(r).add(c);pos.setXYZ(i,v.x,v.y,v.z)}
+ die=new THREE.Mesh(geo,FACE.map(n=>new THREE.MeshStandardMaterial({map:tex(n),roughness:.28,metalness:.05})));die.position.y=.7;scene.add(die);
+ new ResizeObserver(size).observe($("stage"));return true}catch(e){return false}}
+function size(){const w=$("stage").clientWidth,h=$("stage").clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw()}
+function view(zoom){const a=cam.aspect,d=Math.max(9.6,8.4/a)*(1-zoom*.3);cam.position.set(0,d*.87,d*.5);cam.lookAt(0,zoom*.5,0)}
+let zoom=0;function draw(){if(!R)return;view(zoom);R.render(scene,cam)}
+function rest(v){const i=FACE.indexOf(v||1);return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...NORM[i]),new THREE.Vector3(0,1,0))}
+function show(v){if(die){die.quaternion.copy(rest(v));die.position.set(0,.7,0);shadow.position.set(0,.01,0);shadow.scale.setScalar(1);ring.material.opacity=0;zoom=0;draw()}else{$("flat").hidden=false;$("flat").textContent=v||"🎲"}}
+
+function throwDie(v,tense,done){
+ const dur=calm?300:tense?3800:2100;
+ if(!die){$("flat").textContent="…";setTimeout(()=>{$("flat").textContent=v;done()},dur);return}
+ const end=rest(v).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),(d6()-3.5)*.12));
+ const axis=new THREE.Vector3(1,(d6()-3.5)/4,(d6()-3.5)/3).normalize(),spin=Math.PI*2*(tense?8:5),sx=(d6()-3.5)*.5,q=new THREE.Quaternion();
+ let t0,hops=0,tick=0;
+ function step(now){t0=t0||now;const k=Math.min(1,(now-t0)/dur);
+  const e=1-Math.pow(1-k,tense?4:3);
+  q.setFromAxisAngle(axis,-spin*(1-e));die.quaternion.copy(q).multiply(end);
+  const b=Math.min(1,k/.85),seg=b<.45?0:b<.72?1:b<.9?2:3,edge=[0,.45,.72,.9,1],u=(b-edge[seg])/(edge[seg+1]-edge[seg]),up=b<1?Math.sin(Math.PI*u)*[2.6,1.1,.45,.12][seg]:0;
+  if(seg>hops){hops=seg;tone(180-seg*25,.12,"triangle",.35,0,60);buzz(20)}
+  die.position.set(sx*(1-e)*2,.7+up+(calm?0:Math.sin(k*40)*(1-e)*.05),(1-e)*1.6);
+  shadow.position.set(die.position.x,.01,die.position.z);shadow.scale.setScalar(1/(1+up*.35));
+  zoom=calm?0:Math.pow(Math.max(0,(k-.45)/.55),2)*(tense?1:.45);
+  const beat=Math.floor(e*spin/1.6);if(beat>tick){tick=beat;tone(700+e*500,.04,"square",.04)}
+  draw();
+  if(k<1)requestAnimationFrame(step);else{tone(880,.25,"sine",.2);tone(1320,.35,"sine",.15,.08);flash();done()}}
+ requestAnimationFrame(step)}
+function flash(){if(calm)return;let t0;(function f(now){t0=t0||now||performance.now();const k=Math.min(1,((now||t0)-t0)/600);ring.material.opacity=(1-k)*.9;ring.scale.setScalar(.6+k);draw();if(k<1)requestAnimationFrame(f)})(performance.now())}
+
+function confetti(){if(calm)return;const c=$("fx"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+ const P=Array.from({length:150},(_,i)=>({x:c.width/2,y:c.height*.4,vx:(Math.random()-.5)*16,vy:-Math.random()*15-2,c:["#ffc94a","#ff3d6e","#6fe7ff","#8dff8a","#fff"][i%5],a:Math.random()*6}));let n=0;
+ (function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.4;p.vx*=.98;p.a+=.2;x.fillStyle=p.c;x.fillRect(p.x,p.y,9,5+Math.sin(p.a)*5)});if(++n<140)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+
+function board(){$("board").replaceChildren(...S.players.map(p=>{const n=left(p).length,w=el("div","pl"+(n===1?" near":"")),g=el("div","balls");
+ w.append(el("b","",p.name+(n===1?" 😱":"")));p.picks.forEach(v=>g.append(el("span","ball"+(S.rolls.includes(v)?" hit":""),v)));w.append(g);return w}))}
+function status(){const d=danger();$("last").textContent=losers().length?`ออก ${S.rolls.at(-1)}!`:d.length?`ลุ้น! ออก ${d.join(" หรือ ")} มีคนโดน`:S.rolls.length?`ทอยไป ${S.rolls.length} ครั้ง · ล่าสุดออก ${S.rolls.at(-1)}`:"หัวห้องกดทอยได้เลย"}
+function result(){const L=losers();$("who").textContent=L.map(p=>p.name).join(" + ");$("what").textContent=S.pun;$("result").hidden=!L.length}
+function render(){
+ $("setup").hidden=S.play;$("play").hidden=!S.play;$("mute").textContent=muted?"🔇":"🔊";
+ if(!S.play){$("result").hidden=true;
+  $("presets").replaceChildren(...PRE.map(t=>{const b=el("button",S.pun===t?"on":"",t);b.onclick=()=>{S.pun=t;$("pun").value="";render()};return b}));
+  $("counts").replaceChildren(...[1,2,3].map(k=>{const b=el("button",S.n===k?"on":"",k+" ตัวเลข");b.onclick=()=>{S.n=k;S.players.forEach(p=>p.picks=p.picks.slice(0,k));render()};return b}));
+  $("list").replaceChildren(...S.players.map((p,i)=>{
+   const w=el("div","p"),h=el("div","head"),x=el("button","x","ลบ");
+   h.append(el("b","",p.name+(ready(p)?" ✓":` · เลือกอีก ${S.n-p.picks.length} ตัว`)),x);
+   x.onclick=()=>{S.players.splice(i,1);render()};
+   const g=el("div","nums");
+   for(let v=1;v<=6;v++){const on=p.picks.includes(v),b=el("button",on?"on":"",v);b.setAttribute("aria-pressed",on);b.disabled=!on&&ready(p);
+    b.onclick=()=>{p.picks=on?p.picks.filter(a=>a!==v):[...p.picks,v].sort();tone(500+v*60,.08);render()};g.append(b)}
+   w.append(h,g);return w}));
+  const why=!S.pun.trim()?"ใส่บทลงโทษก่อน":S.players.length<2?"ต้องมีผู้เล่นอย่างน้อย 2 คน":!S.players.every(ready)?"ยังมีคนเลือกเลขไม่ครบ":"";
+  $("start").disabled=!!why;$("why").textContent=why;
+ }else{
+  $("rule").textContent="โทษ: "+S.pun;board();status();show(S.rolls.at(-1));result();$("roll").disabled=!!losers().length;
+ }
+ save();
+}
+$("roll").onclick=()=>{if(rolling||losers().length)return;rolling=true;
+ const d=danger(),tense=d.length>0,v=d6();$("roll").disabled=$("back").disabled=true;
+ $("last").textContent=tense?`ระวัง… ${d.join(" หรือ ")}!`:"กำลังทอย…";
+ if(tense){document.body.classList.add("tense");for(let i=0;i<5;i++){tone(70,.15,"sine",.5,i*.75);tone(60,.15,"sine",.4,i*.75+.18)}}
+ throwDie(v,tense,()=>{S.rolls.push(v);save();document.body.classList.remove("tense");board();status();
+  const lost=losers().length;
+  setTimeout(()=>{rolling=false;$("back").disabled=false;$("roll").disabled=!!lost;
+   if(lost){result();confetti();buzz([200,80,300]);document.body.classList.add("quake");setTimeout(()=>document.body.classList.remove("quake"),600);[523,415,330,262].forEach((f,i)=>tone(f,.35,"sawtooth",.12,i*.17));$("again").focus()}},lost?700:100)})};
+$("add").onsubmit=e=>{e.preventDefault();let n=$("name").value.trim();if(!n)return;let m=n,i=2;while(S.players.some(p=>p.name===m))m=n+" "+i++;S.players.push({name:m,picks:[]});$("name").value="";render()};
+$("pun").oninput=()=>{S.pun=$("pun").value;render()};
+$("start").onclick=()=>{S.play=true;S.rolls=[];tone(660,.2);render();scrollTo(0,0)};
+$("again").onclick=()=>{S.rolls=[];render()};
+$("back").onclick=$("edit").onclick=()=>{S.play=false;S.rolls=[];render();scrollTo(0,0)};
+$("mute").onclick=()=>{muted=!muted;try{localStorage.setItem(KEY+"-mute",muted?"1":"0")}catch{}$("mute").textContent=muted?"🔇":"🔊"};
+function boot(d){let s=d&&d.pun!==undefined?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}if(s&&Array.isArray(s.players))S=s;if(!PRE.includes(S.pun))$("pun").value=S.pun;if(!init3d())$("flat").hidden=false;render()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+</script>
+</body>
+</html>

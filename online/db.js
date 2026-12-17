@@ -81,5 +81,6 @@
     return api;
   }
 
+  window.makeMockDb = mockDb; // ใช้กับโหมดทดลองเล่นคนเดียว
   window.initDb = async () => (window.FIREBASE_CONFIG ? firebaseDb(window.FIREBASE_CONFIG) : mockDb());
 })();

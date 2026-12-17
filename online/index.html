@@ -9,7 +9,7 @@
 :root{--ink:#fff6e6;--dim:#b9a9d6;--gold:#ffc94a;--hot:#ff3d6e;--ok:#8dff8a;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(120% 80% at 50% 0,#4a1f7a,#1b0b38 55%,#0b0518) fixed #0b0518;color:var(--ink);font:16px/1.45 Kanit,system-ui,sans-serif;min-height:100vh}
-main{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 16px max(10px,env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 14px;touch-action:manipulation}
@@ -20,18 +20,18 @@ input:focus{border-color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* โครงหน้าจอ: เนื้อหาด้านบน ปุ่มหลักติดด้านล่าง */
-.screen{display:flex;flex-direction:column;min-height:calc(100vh - 36px);min-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-.foot{margin-top:auto;padding-top:16px}
-.top{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
-.top .back{width:44px;height:44px;padding:0;border-radius:14px;font-size:20px;display:grid;place-items:center}
+.screen{display:flex;flex-direction:column;min-height:calc(100vh - 20px);min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.foot{position:sticky;bottom:0;margin-top:auto;padding-top:12px;padding-bottom:2px;background:linear-gradient(rgba(11,5,24,0),#0b0518 30%)} /* ปุ่มหลักติดขอบล่างเสมอ แม้เนื้อหายาวกว่าจอ */
+.top{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.top .back{width:40px;height:40px;padding:0;border-radius:14px;font-size:20px;display:grid;place-items:center}
 .top h2{margin:0;font-size:19px;font-weight:600}
 .sub{text-align:center;color:var(--dim);margin:6px 0 0}
 .hint{color:var(--dim);font-size:14px;margin:10px 0 0}
 .err{color:#ff8fa8;text-align:center;margin:2px 0}.err:empty{display:none}
-.banner{background:#3a2a00;border:1px solid var(--gold);color:var(--gold);border-radius:12px;padding:6px 10px;font-size:13px;margin:6px 0;text-align:center}
+.banner{background:#3a2a00;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:3px 8px;font-size:12px;margin:2px 0 4px;text-align:center}
 
 /* ปุ่ม */
-.big{display:block;width:100%;border:0;border-radius:20px;background:linear-gradient(#ff6b8f,#e01d55);box-shadow:0 6px 0 #8c0c33,0 10px 26px rgba(255,40,100,.35);font-weight:800;font-size:21px;padding:14px;margin-top:12px;color:#fff}
+.big{display:block;width:100%;border:0;border-radius:18px;background:linear-gradient(#ff6b8f,#e01d55);box-shadow:0 5px 0 #8c0c33,0 8px 22px rgba(255,40,100,.35);font-weight:800;font-size:20px;padding:11px;margin-top:10px;color:#fff}
 .big.gold{background:linear-gradient(#ffd96b,#ff9f2e);box-shadow:0 6px 0 #a0561a,0 10px 26px rgba(255,160,40,.3);color:#3a1600}
 .big.ghost{background:rgba(0,0,0,.3);box-shadow:none;border:1px solid var(--line);font-weight:600;font-size:18px;color:var(--ink)}
 .big:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #8c0c33}
@@ -40,31 +40,31 @@ input:focus{border-color:var(--gold)}
 .on{background:linear-gradient(#ffd96b,#ff9f2e);border-color:#ffe39a;color:#3a1600;font-weight:600}
 
 /* หน้าแรก */
-.hero{font-size:46px;font-weight:800;line-height:1.15;text-align:center;color:var(--gold);text-shadow:0 4px 0 #a0471a,0 0 28px rgba(255,170,60,.5);margin:24px 0 0}
-.art{display:block;width:100%;max-width:380px;max-height:32vh;margin:20px auto 0}
+.hero{font-size:clamp(34px,6.2vh,46px);font-weight:800;line-height:1.15;text-align:center;color:var(--gold);text-shadow:0 4px 0 #a0471a,0 0 28px rgba(255,170,60,.5);margin:clamp(6px,3vh,24px) 0 0}
+.art{display:block;width:100%;max-width:380px;max-height:clamp(120px,30vh,260px);margin:clamp(6px,2vh,20px) auto 0}
 
 /* กล่อง/แผง */
-.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:12px}
-.panel h3{margin:0 0 10px;font-size:17px;font-weight:600}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin-top:10px}
+.panel h3{margin:0 0 8px;font-size:16px;font-weight:600}#presets button{padding:6px 12px;font-size:15px}.panel input{padding:10px 14px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.cnt button{padding:14px 0;border-radius:16px;font-size:30px;font-weight:800;line-height:1.1}
+.cnt button{padding:8px 0;border-radius:16px;font-size:26px;font-weight:800;line-height:1.1}
 .cnt button small{display:block;font-size:13px;font-weight:400}
 
 /* รหัสห้อง */
-.tiles{display:flex;gap:10px;justify-content:center;position:relative;margin:10px 0}
-.tile{width:60px;height:76px;border-radius:14px;background:#fff4e0;color:#2a1244;font-size:44px;font-weight:800;display:grid;place-items:center;box-shadow:0 4px 0 #c9a870}
+.tiles{display:flex;gap:8px;justify-content:center;position:relative;margin:6px 0}
+.tile{width:clamp(48px,15vw,60px);height:clamp(54px,9vh,76px);border-radius:14px;background:#fff4e0;color:#2a1244;font-size:clamp(32px,5.2vh,44px);font-weight:800;display:grid;place-items:center;box-shadow:0 4px 0 #c9a870}
 .tile.cur{outline:3px solid var(--gold)}
 #codeIn{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
-.pun{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;text-align:center}
-.pun b{display:block;font-size:26px;color:var(--gold);font-weight:800;overflow-wrap:anywhere}
+.pun{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 12px;text-align:center}
+.pun b{display:block;font-size:22px;color:var(--gold);font-weight:800;overflow-wrap:anywhere}
 .pun .dim{color:var(--dim);font-size:14px}
-.pun .edit{margin-top:6px;padding:4px 12px;font-size:14px}
+.pun .edit{margin-top:2px;padding:2px 12px;font-size:13px}
 
 /* รายชื่อผู้เล่น */
-.who{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:11px 14px;margin-top:10px}
+.who{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:7px 12px;margin-top:7px}
 .who.me{border-color:var(--gold)}
-.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;line-height:1;color:#2a1244}
+.av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;line-height:1;color:#2a1244}
 .who .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .who .st{font-size:14px;font-weight:600;color:var(--dim);white-space:nowrap}
 .who .st.ok{color:var(--ok)}
@@ -74,28 +74,30 @@ input:focus{border-color:var(--gold)}
 .avs span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* เลือกเลข */
-.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
-.nums button{height:104px;border-radius:20px;font-size:44px;font-weight:800;background:rgba(40,22,64,.75);box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.nums button{height:clamp(64px,11.5vh,104px);border-radius:18px;font-size:clamp(30px,5vh,44px);font-weight:800;background:rgba(40,22,64,.75);box-shadow:0 5px 0 rgba(0,0,0,.35)}
 .nums button.on{background:linear-gradient(#ffd96b,#ff9f2e);border-color:#ffe39a;color:#3a1600;box-shadow:0 5px 0 #a0561a}
-.chips{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:16px;min-height:48px}
-.chip{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(#ffd96b,#ff9f2e);border:2px solid #ffe39a;color:#3a1600;font-weight:800;font-size:20px;box-shadow:0 3px 0 #a0561a}
+.chips{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:10px;min-height:44px}
+.chip{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(#ffd96b,#ff9f2e);border:2px solid #ffe39a;color:#3a1600;font-weight:800;font-size:20px;box-shadow:0 3px 0 #a0561a}
 .center{text-align:center}
-.wait-t{font-size:30px;font-weight:800;color:var(--gold);text-align:center;margin:12px 0 4px}
+.wait-t{font-size:26px;font-weight:800;color:var(--gold);text-align:center;margin:6px 0 2px}
 
 /* ช่วงเล่น */
 .bar{display:flex;gap:8px;align-items:center}.bar button{padding:6px 12px}
 #rule{flex:1;text-align:center;color:var(--gold);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#stage{position:relative;height:min(46vh,340px);min-height:240px;margin:6px -16px}
+#v-play:not([hidden]){display:flex;flex-direction:column;min-height:calc(100vh - 20px);min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#stage{position:relative;flex:1;min-height:180px;margin:4px -16px} /* ลูกเต๋าขยายเต็มพื้นที่ที่เหลือ */
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #last{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-weight:600;font-size:18px;text-shadow:0 2px 8px #000;pointer-events:none;padding:0 12px}
 #flat{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:var(--gold)}
 #vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px rgba(255,20,70,.75);opacity:0;transition:opacity .3s}
 body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}15%{opacity:1}30%{opacity:.35}45%{opacity:.85}}
-.pl{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 10px;margin-top:8px}
+.pl{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:5px 10px;min-width:0}
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;max-height:26vh;overflow:auto}.pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pl.near{border-color:var(--hot);animation:glow 1s infinite alternate}.pl.me{border-color:var(--gold)}
 @keyframes glow{to{box-shadow:0 0 18px var(--hot)}}
 .balls{display:flex;gap:6px;margin-top:4px}
-.ball{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.35);border:2px solid var(--line);color:var(--dim);font-weight:800}
+.ball{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.35);border:2px solid var(--line);color:var(--dim);font-weight:800}
 .ball.hit{background:radial-gradient(circle at 35% 30%,#fff0a8,#ff9f2e);border-color:#ffe39a;color:#3a1600;animation:pop .4s}@keyframes pop{50%{transform:scale(1.35)}}
 #result{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(12,2,24,.78)}
 .card{width:min(100%,400px);max-height:100%;overflow:auto;text-align:center;border-radius:28px;padding:24px 18px;background:linear-gradient(#55153f,#250a3a);border:3px solid var(--gold);animation:in .5s cubic-bezier(.2,1.7,.4,1)}@keyframes in{from{transform:scale(.3);opacity:0}}
@@ -129,18 +131,19 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="foot">
     <button class="big" id="goCreate">สร้างห้อง</button>
     <button class="big gold" id="goJoin">เข้าร่วมห้อง</button>
+    <button class="big ghost" id="goSolo" style="font-size:16px;padding:10px">🧪 ทดลองเล่นคนเดียว (มีบอท)</button>
     <p class="sub">เล่นได้ตั้งแต่ 2 คน</p>
   </div>
 </div>
 
 <!-- ตั้งกติกา (สร้างห้อง / แก้ไขตอนเป็นหัวห้อง) -->
 <div class="screen" id="v-setup" hidden>
-  <div class="top"><button class="back" id="b-setup" aria-label="ย้อนกลับ">←</button><h2>ตั้งกติกา</h2></div>
+  <div class="top"><button class="back" id="b-setup" aria-label="ย้อนกลับ">←</button><h2 id="setupTitle">ตั้งกติกา</h2></div>
   <div class="panel" id="setName"><h3>ชื่อของคุณ</h3><input id="nameC" maxlength="20" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off"></div>
   <div class="panel">
     <h3>บทลงโทษ</h3>
     <div class="row" id="presets"></div>
-    <p style="margin:10px 0 0"><input id="pun" maxlength="120" placeholder="หรือพิมพ์บทลงโทษเอง" aria-label="บทลงโทษ"></p>
+    <p id="punWrap" style="margin:10px 0 0"><input id="pun" maxlength="120" placeholder="พิมพ์บทลงโทษของคุณ" aria-label="บทลงโทษ"></p>
   </div>
   <div class="panel">
     <h3>เล่นคนละกี่ตัวเลข</h3>
@@ -153,7 +156,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 <!-- เข้าร่วมห้อง -->
 <div class="screen" id="v-join" hidden>
   <div class="top"><button class="back" id="b-join" aria-label="ย้อนกลับ">←</button><h2>เข้าร่วมห้อง</h2></div>
-  <p class="sub" style="margin-top:14px;font-weight:600;color:var(--ink)">รหัสห้อง</p>
+  <p class="sub" style="margin-top:8px;font-weight:600;color:var(--ink)">รหัสห้อง</p>
   <div class="tiles" id="joinTiles"><span class="tile"></span><span class="tile"></span><span class="tile"></span><span class="tile"></span><input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="รหัสห้อง 4 หลัก"></div>
   <div class="panel"><h3>ชื่อของคุณ</h3><input id="nameJ" maxlength="20" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off"></div>
   <div class="foot"><button class="big" id="doJoin">เข้าห้อง</button></div>
@@ -165,7 +168,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <p class="sub">บอกรหัสนี้ให้เพื่อน</p>
   <div class="tiles" id="codeTiles"></div>
   <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><span class="dim" id="ln"></span><br><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
-  <h3 style="margin:18px 0 0;font-size:18px" id="lcount"></h3>
+  <h3 style="margin:12px 0 0;font-size:17px" id="lcount"></h3>
   <div id="plist"></div>
   <div class="foot">
     <p class="sub" id="why" style="margin-bottom:0"></p>
@@ -178,7 +181,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 <div class="screen" id="v-pick" hidden>
   <div class="top"><button class="back" id="b-pick" aria-label="ย้อนกลับ">←</button><h2>เลือกเลขของคุณ</h2></div>
   <div class="pun"><span class="dim">ถ้าเลขออกครบ คุณต้อง</span><b id="ppun"></b></div>
-  <p class="center" style="font-weight:600;margin:18px 0 0" id="pnum"></p>
+  <p class="center" style="font-weight:600;margin:10px 0 0" id="pnum"></p>
   <div class="nums" id="nums"></div>
   <div class="chips"><span class="dim" style="color:var(--dim)">เลขของคุณ</span><span class="row" id="chips" style="flex-wrap:nowrap"></span></div>
   <div class="foot"><button class="big" id="confirmPick">ยืนยันเลข</button></div>
@@ -191,7 +194,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="wait-t" id="wmsg"></div>
   <p class="sub">เลขล็อกแล้ว เปลี่ยนได้ในรอบถัดไป</p>
   <div class="chips" id="wchips"></div>
-  <h3 style="margin:18px 0 8px;font-size:17px">ในห้องตอนนี้</h3>
+  <h3 style="margin:10px 0 6px;font-size:16px">ในห้องตอนนี้</h3>
   <div class="avs" id="wavs"></div>
   <div class="foot"><button class="big ghost" id="wEdit">แก้เลขของคุณ</button></div>
 </div>

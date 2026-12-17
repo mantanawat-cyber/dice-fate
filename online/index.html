@@ -126,9 +126,17 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 .ball{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ball);border:2px solid var(--line);color:var(--dim);font-weight:800}
 .ball.hit{background:radial-gradient(circle at 35% 30%,var(--gborder),var(--g2));border-color:var(--gborder);color:var(--gink);animation:pop .4s}@keyframes pop{50%{transform:scale(1.35)}}
 #result{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:var(--scrim)}
-.card{width:min(100%,400px);max-height:100%;overflow:auto;text-align:center;border-radius:28px;padding:24px 18px;background:linear-gradient(var(--res1),var(--res2));border:3px solid var(--gold);animation:in .5s cubic-bezier(.2,1.7,.4,1)}@keyframes in{from{transform:scale(.3);opacity:0}}
-.card .boom{font-size:64px;line-height:1.1}.card strong{display:block;font-size:40px;font-weight:800;color:var(--gold);overflow-wrap:anywhere}
-.card p{font-size:21px;margin:8px 0;overflow-wrap:anywhere}
+.card{width:min(100%,400px);max-height:100%;overflow:auto;text-align:center;border-radius:28px;padding:22px 20px 20px;background:linear-gradient(var(--res1),var(--res2));border:3px solid var(--gold);animation:in .5s cubic-bezier(.2,1.7,.4,1);display:flex;flex-direction:column;gap:12px}@keyframes in{from{transform:scale(.3);opacity:0}}
+.card .boom{font-size:56px;line-height:1}
+.card .lead{font-size:20px;color:var(--dim);margin-top:-6px}
+.card strong{display:block;font-size:38px;line-height:1.15;font-weight:800;color:var(--gold);overflow-wrap:anywhere}
+.pbox{background:var(--card);border:2px dashed var(--gold);border-radius:18px;padding:10px 14px;margin-top:4px}
+.pbox span{display:block;font-size:14px;color:var(--dim)}
+.pbox b{display:block;font-size:24px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;color:var(--ink)}
+.btns{display:grid;gap:14px;margin-top:10px}
+.btns .big{margin:0;padding:14px;font-size:20px}
+.btns .big.ghost{font-size:18px;padding:13px}
+.card .sub{margin:6px 0 0}
 /* ปุ่ม/แผ่นเลือกธีม */
 .themeBtn{width:40px;height:40px;padding:0;border-radius:14px;font-size:19px;display:grid;place-items:center;flex:none}
 #themeSheet{position:fixed;inset:0;z-index:7;display:grid;align-items:end;justify-items:center;padding:12px;background:var(--scrim)}
@@ -245,9 +253,14 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 </main>
 <div id="themeSheet" hidden role="dialog" aria-label="เลือกธีมสี"><div class="sheet"><h3>🎨 เลือกธีม</h3><div id="themeList"></div><button class="big ghost" id="themeClose">ปิด</button></div></div>
 <div id="vig"></div>
-<div id="result" hidden role="dialog" aria-label="ผลรอบนี้"><div class="card"><div class="boom">💥</div>โดนแล้ว!<strong id="who"></strong><p id="what"></p>
-  <div id="hostbtns" hidden><button class="big" id="again">เล่นอีกรอบ</button><p><button id="edit">แก้บทลงโทษ / เลข</button></p></div>
-  <p class="sub" id="guestwait" hidden>รอหัวห้องเริ่มรอบใหม่…</p></div></div>
+<div id="result" hidden role="dialog" aria-label="ผลรอบนี้"><div class="card">
+  <div class="boom">💥</div>
+  <div class="lead">โดนแล้ว!</div>
+  <strong id="who"></strong>
+  <div class="pbox"><span>บทลงโทษ</span><b id="what"></b></div>
+  <div class="btns" id="hostbtns" hidden><button class="big" id="again">เล่นอีกรอบ</button><button class="big ghost" id="edit">แก้บทลงโทษ / เลข</button></div>
+  <p class="sub" id="guestwait" hidden>รอหัวห้องเริ่มรอบใหม่…</p>
+</div></div>
 <canvas id="fx"></canvas>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="fx.js"></script>

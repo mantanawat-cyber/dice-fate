@@ -24,26 +24,57 @@ const Fx = (() => {
   function setMuted(m) { muted = m; try { localStorage.setItem(MUTE, m ? '1' : '0'); } catch {} }
 
   /* ---------- ลูกเต๋า 3D ---------- */
-  let R, scene, cam, die, shadow, ring, stage, flatEl, zoom = 0, tableMesh, railMesh, rimLight, hemi;
+  let R, scene, cam, die, shadow, ring, stage, flatEl, zoom = 0, tableMesh, railMesh, lipMesh, rimLight, hemi, shakeAmp = 0, shX = 0, shY = 0, sparkTex, appliedTable = '', appliedDie = '';
   // สีตามธีม (อ่านจากตัวแปร CSS --t3-* โดย app.js)
-  let T3 = { table: '#14705a', rail: '#ffb938', rim: '#ff4d8d', ground: '#5a2a80', conf: ['#ffc94a', '#ff3d6e', '#6fe7ff', '#8dff8a', '#ffffff'] };
+  let T3 = { table: '#14705a', rail: '#ffb938', rim: '#ff4d8d', ground: '#5a2a80', surface: 'felt', die: 'ivory', glow: 0, conf: ['#ffc94a', '#ff3d6e', '#6fe7ff', '#8dff8a', '#ffffff'] };
+  // ลายพื้นผิวโต๊ะ (วาดด้วย canvas ไม่ใช้ไฟล์ภาพ): felt=สักหลาด wood=ไม้ grid=ตารางเรืองแสง water=ริ้วน้ำ
+  function surfaceTex(kind, base, line) {
+    const S = 512, c = mk('canvas'); c.width = c.height = S; const x = c.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a);
+    x.fillStyle = base; x.fillRect(0, 0, S, S);
+    if (kind === 'felt') { for (let i = 0; i < 14000; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)'; x.fillRect(rnd(0, S), rnd(0, S), 1.6, 1.6); } }
+    else if (kind === 'wood') { for (let i = 0; i < 70; i++) { const y = rnd(0, S); x.strokeStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,220,170'},${rnd(.05, .16)})`; x.lineWidth = rnd(1, 4); x.beginPath(); x.moveTo(0, y); for (let px = 0; px <= S; px += 32) x.lineTo(px, y + Math.sin(px / 60 + i) * rnd(2, 6)); x.stroke(); } }
+    else if (kind === 'grid') { x.strokeStyle = line; x.globalAlpha = .55; x.lineWidth = 2; for (let i = 0; i <= S; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, S); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(S, i); x.stroke(); } x.globalAlpha = 1; }
+    else if (kind === 'water') { for (let i = 0; i < 22; i++) { const y = i * S / 22; x.strokeStyle = `rgba(255,255,255,${rnd(.08, .2)})`; x.lineWidth = rnd(2, 5); x.beginPath(); for (let px = 0; px <= S; px += 8) { const yy = y + Math.sin(px / 38 + i * 1.3) * 6; px ? x.lineTo(px, yy) : x.moveTo(px, yy); } x.stroke(); } }
+    const g = x.createRadialGradient(S / 2, S / 2, S * .1, S / 2, S / 2, S * .72); g.addColorStop(0, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = g; x.fillRect(0, 0, S, S); // แสงกลางโต๊ะ ขอบมืด
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  }
   function applyT3() {
     if (!R) return;
-    tableMesh.material.color.set(T3.table); railMesh.material.color.set(T3.rail); rimLight.color.set(T3.rim); hemi.groundColor.set(T3.ground); draw();
+    const tk = [T3.table, T3.surface, T3.rim].join('|');
+    if (tk !== appliedTable) { appliedTable = tk; const old = tableMesh.material.map; tableMesh.material.map = surfaceTex(T3.surface, T3.table, T3.rim); tableMesh.material.color.set('#ffffff'); tableMesh.material.needsUpdate = true; if (old) old.dispose(); }
+    railMesh.material.color.set(T3.rail); lipMesh.material.color.set(T3.rail).multiplyScalar(.4);
+    railMesh.material.emissive.set(+T3.glow ? T3.rail : '#000000'); railMesh.material.emissiveIntensity = +T3.glow ? .9 : 0;
+    rimLight.color.set(T3.rim); hemi.groundColor.set(T3.ground);
+    if (T3.die !== appliedDie) { appliedDie = T3.die; const olds = die.material; die.material = dieMaterials(); olds.forEach(m => { m.map && m.map.dispose(); m.dispose(); }); }
+    draw();
   }
   function setTheme(o) { T3 = { ...T3, ...o }; applyT3(); }
   const FACE = [3, 4, 5, 2, 1, 6];           // ลำดับหน้า +x -x +y -y +z -z
   const NORM = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  // ชุดสีลูกเต๋าตามธีม
+  const DIE = {
+    ivory: { a: '#fffdf6', b: '#f1dfc0', pip: '#2a1244', one: '#e01d55' },
+    bar: { a: '#fff3d6', b: '#e8c98a', pip: '#4a2a12', one: '#d9480f' },
+    casino: { a: '#ee4552', b: '#a4101c', pip: '#ffffff', one: '#ffffff' },
+    neon: { a: '#1b1158', b: '#0a0630', pip: '#3df5ff', one: '#ff2e97', glow: true },
+    beach: { a: '#ffffff', b: '#bfeff5', pip: '#0a4a6a', one: '#ff6b3d' },
+  };
   function tex(v) {
+    const S = DIE[T3.die] || DIE.ivory;
     const c = mk('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
-    const g = x.createRadialGradient(100, 90, 20, 128, 128, 200); g.addColorStop(0, '#fffdf6'); g.addColorStop(1, '#f1dfc0'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    const g = x.createRadialGradient(100, 90, 20, 128, 128, 200); g.addColorStop(0, S.a); g.addColorStop(1, S.b); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
     const m = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[v];
     m.forEach(i => {
-      const px = 68 + i % 3 * 60, py = 68 + (i / 3 | 0) * 60, r = v === 1 ? 38 : 24;
-      x.beginPath(); x.arc(px, py, r, 0, 7); x.fillStyle = v === 1 || v === 4 ? '#e01d55' : '#2a1244'; x.fill();
-      x.beginPath(); x.arc(px, py + 3, r * .7, 0, 7); x.fillStyle = 'rgba(0,0,0,.22)'; x.fill();
+      const px = 68 + i % 3 * 60, py = 68 + (i / 3 | 0) * 60, r = v === 1 ? 38 : 24, col = v === 1 || v === 4 ? S.one : S.pip;
+      if (!S.glow) { x.beginPath(); x.arc(px, py + 3, r, 0, 7); x.fillStyle = 'rgba(0,0,0,.18)'; x.fill(); }
+      x.save(); if (S.glow) { x.shadowColor = col; x.shadowBlur = 16; }
+      x.beginPath(); x.arc(px, py, r, 0, 7); x.fillStyle = col; x.fill(); x.restore();
     });
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  }
+  function dieMaterials() {
+    const S = DIE[T3.die] || DIE.ivory;
+    return FACE.map(n => { const map = tex(n); return new THREE.MeshStandardMaterial({ map, roughness: S.glow ? .4 : .28, metalness: .05, ...(S.glow ? { emissive: new THREE.Color('#ffffff'), emissiveMap: map, emissiveIntensity: .55 } : {}) }); });
   }
   function blob(inner) {
     const c = mk('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -61,17 +92,18 @@ const Fx = (() => {
       const rim = new THREE.PointLight(0xff4d8d, .7, 20); rim.position.set(3, 2, -3); scene.add(rim); rimLight = rim;
       const table = new THREE.Mesh(new THREE.CircleGeometry(3.3, 64), new THREE.MeshStandardMaterial({ color: 0x14705a, roughness: 1 })); table.rotation.x = -Math.PI / 2; table.position.y = -.02; scene.add(table); tableMesh = table;
       const rail = new THREE.Mesh(new THREE.TorusGeometry(3.35, .17, 20, 90), new THREE.MeshStandardMaterial({ color: 0xffb938, metalness: .6, roughness: .3 })); rail.rotation.x = -Math.PI / 2; scene.add(rail); railMesh = rail;
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(3.22, .07, 12, 90), new THREE.MeshStandardMaterial({ color: 0x331a00, roughness: .7 })); lip.rotation.x = -Math.PI / 2; lip.position.y = .03; scene.add(lip); lipMesh = lip;
       const fl = (map, s, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = y; scene.add(m); return m; };
       fl(blob('rgba(255,255,210,.22)'), 6.4, 0); shadow = fl(blob('rgba(0,0,0,.7)'), 2.6, .01); ring = fl(blob('rgba(255,210,90,.9)'), 4, .005); ring.material.opacity = 0;
       const geo = new THREE.BoxGeometry(1.4, 1.4, 1.4, 16, 16, 16), pos = geo.attributes.position, nor = geo.attributes.normal, v = new THREE.Vector3(), c = new THREE.Vector3(), r = .2, h = .7 - r, cl = a => Math.max(-h, Math.min(h, a));
       for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); c.set(cl(v.x), cl(v.y), cl(v.z)); v.sub(c).normalize(); nor.setXYZ(i, v.x, v.y, v.z); v.multiplyScalar(r).add(c); pos.setXYZ(i, v.x, v.y, v.z); }
-      die = new THREE.Mesh(geo, FACE.map(n => new THREE.MeshStandardMaterial({ map: tex(n), roughness: .28, metalness: .05 }))); die.position.y = .7; scene.add(die);
+      die = new THREE.Mesh(geo, dieMaterials()); die.position.y = .7; scene.add(die); appliedDie = T3.die;
       new ResizeObserver(size).observe(stage); size(); applyT3(); return true;
     } catch (e) { R = null; die = null; flat.hidden = false; return false; }
   }
   function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!R || !w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); }
-  function view(z) { const a = cam.aspect, d = Math.max(9.6, 8.4 / a) * (1 - z * .3); cam.position.set(0, d * .87, d * .5); cam.lookAt(0, z * .5, 0); }
-  function draw() { if (!R) return; view(zoom); R.render(scene, cam); }
+  function view(z) { const a = cam.aspect, d = Math.max(9.6, 10.6 / a) * (1 - z * .3); cam.position.set(shX, d * .87 + shY, d * .5); cam.lookAt(0, z * .5, 0); }
+  function draw() { if (!R) return; if (shakeAmp > .003) { shX = (Math.random() - .5) * shakeAmp; shY = (Math.random() - .5) * shakeAmp; shakeAmp *= .86; } else { shX = shY = 0; } view(zoom); R.render(scene, cam); }
   function rest(v) { const i = FACE.indexOf(v || 1); return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...NORM[i]), new THREE.Vector3(0, 1, 0)); }
   function show(v) {
     if (die) { die.quaternion.copy(rest(v)); die.position.set(0, .7, 0); shadow.position.set(0, .01, 0); shadow.scale.setScalar(1); ring.material.opacity = 0; zoom = 0; draw(); }
@@ -93,9 +125,26 @@ const Fx = (() => {
       zoom = calm ? 0 : Math.pow(Math.max(0, (k - .45) / .55), 2) * (tense ? 1 : .45);
       const beat = Math.floor(e * spin / 1.6); if (beat > tick) { tick = beat; tone(700 + e * 500, .04, 'square', .04); }
       draw();
-      if (k < 1) requestAnimationFrame(step); else { tone(880, .25, 'sine', .2); tone(1320, .35, 'sine', .15, .08); flash(); done(); }
+      if (k < 1) requestAnimationFrame(step); else { tone(880, .25, 'sine', .2); tone(1320, .35, 'sine', .15, .08); flash(); burst(tense ? 1.6 : 1); shakeAmp = calm ? 0 : tense ? .32 : .13; done(); }
     }
     requestAnimationFrame(step);
+  }
+  // ประกายกระจายตอนลูกเต๋าลงโต๊ะ
+  function burst(power) {
+    if (calm || !scene) return;
+    if (!sparkTex) sparkTex = blob('rgba(255,255,255,1)');
+    const N = Math.round(26 * power), p = new Float32Array(N * 3), vel = [];
+    for (let i = 0; i < N; i++) { p[i * 3] = die.position.x; p[i * 3 + 1] = .25; p[i * 3 + 2] = die.position.z; const a = Math.random() * 6.283, s = (.8 + Math.random() * 1.6) * power; vel.push([Math.cos(a) * s, 1.2 + Math.random() * 2 * power, Math.sin(a) * s]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const m = new THREE.PointsMaterial({ size: .22, map: sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(T3.rim) });
+    const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts);
+    let t0;
+    (function f(now) {
+      t0 = t0 || now || performance.now(); const k = Math.min(1, ((now || t0) - t0) / 700);
+      for (let i = 0; i < N; i++) { p[i * 3] += vel[i][0] * .016; p[i * 3 + 1] += vel[i][1] * .016; p[i * 3 + 2] += vel[i][2] * .016; vel[i][1] -= .07; }
+      g.attributes.position.needsUpdate = true; m.opacity = 1 - k; draw();
+      if (k < 1) requestAnimationFrame(f); else { scene.remove(pts); g.dispose(); m.dispose(); }
+    })(performance.now());
   }
   function flash() {
     if (calm || !ring) return; let t0;

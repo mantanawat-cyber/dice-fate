@@ -9,6 +9,17 @@ const PRE = ['ดื่มหมด 1 แก้ว', 'ดื่มครึ่�
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 
+/* ---------- ฉากหลังโบเก้ ---------- */
+function makeBokeh() {
+  const box = $('bokeh'); if (!box || Fx.calm) return;
+  const cols = ['var(--bk1)', 'var(--bk2)', 'var(--bk3)'];
+  box.replaceChildren(...Array.from({ length: 11 }, (_, i) => {
+    const e = document.createElement('i'), s = 90 + Math.random() * 170;
+    e.style.cssText = `--bk:${cols[i % 3]};--d:${(9 + Math.random() * 8).toFixed(1)}s;--dl:${(-Math.random() * 12).toFixed(1)}s;left:${(Math.random() * 100).toFixed(0)}%;top:${(15 + Math.random() * 80).toFixed(0)}%;width:${s.toFixed(0)}px;height:${s.toFixed(0)}px`;
+    return e;
+  }));
+}
+
 /* ---------- ธีมสี ---------- */
 const THEMES = [
   { id: 'party', name: 'ปาร์ตี้ม่วง', emoji: '🎉', sw: ['#4a1f7a', '#ff6b8f', '#ffd96b'] },
@@ -23,7 +34,7 @@ function applyTheme(id, save) {
   document.documentElement.setAttribute('data-theme', id);
   if (save) { try { localStorage.setItem(THEME_KEY, id); } catch {} }
   const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
-  Fx.setTheme({ table: v('--t3-table'), rail: v('--t3-rail'), rim: v('--t3-rim'), ground: v('--t3-ground'), conf: v('--conf').split(',').map(x => x.trim()) });
+  Fx.setTheme({ surface: v('--t3-surface'), die: v('--t3-die'), glow: v('--t3-glow'), table: v('--t3-table'), rail: v('--t3-rail'), rim: v('--t3-rim'), ground: v('--t3-ground'), conf: v('--conf').split(',').map(x => x.trim()) });
 }
 function openThemes() {
   let cur = 'party'; try { cur = localStorage.getItem(THEME_KEY) || 'party'; } catch {}
@@ -209,6 +220,16 @@ async function roll() {
   const v = Rules.d6();
   await hostUpdate({ rolls: [...Rules.rolls(room), v] }); // ทุกเครื่อง (รวมหัวห้อง) เล่นอนิเมชันตามผลนี้เอง
 }
+let lastRollEnd = 0, hintTimer = null;
+// แตะที่ใดก็ได้บนโต๊ะเพื่อทอย (เฉพาะหัวห้อง) — ไม่รับแตะระหว่างอนิเมชัน และช่วงสั้นๆ หลังลูกเต๋าหยุด กันทอยพลาด
+function stageTap() {
+  if (!room || room.phase !== 'play' || animating || rolling || Rules.losers(vroom()).length) return;
+  if (Date.now() - lastRollEnd < 700) return;
+  if (!isHost()) {
+    $('last').textContent = 'รอหัวห้องทอยลูกเต๋า…'; clearTimeout(hintTimer); hintTimer = setTimeout(() => { if (!animating) renderPlay(); }, 1500); return;
+  }
+  roll();
+}
 const again = () => hostUpdate({ rolls: null });
 const editSetup = () => hostUpdate({ phase: 'lobby', rolls: null });
 
@@ -317,7 +338,7 @@ function animateNext() {
   $('roll').disabled = true;
   if (tense) Fx.heartbeat();
   Fx.throwDie(v, tense, () => {
-    shown = idx + 1; animating = false; rolling = false;
+    shown = idx + 1; animating = false; rolling = false; lastRollEnd = Date.now();
     document.body.classList.remove('tense');
     const lost = Rules.losers(vroom()).length;
     pendingLoss = lost > 0;
@@ -345,7 +366,7 @@ function renderPlay() {
   $('pcode').textContent = code; $('rule').textContent = 'โทษ: ' + room.pun;
   $('mute').textContent = Fx.muted ? '🔇' : '🔊';
   if (!animating) {
-    $('last').textContent = L.length ? `ออก ${rolls[rolls.length - 1]}!` : d.length ? `ลุ้น! ออก ${d.join(' หรือ ')} มีคนโดน` : rolls.length ? `ทอยไป ${rolls.length} ครั้ง · ล่าสุดออก ${rolls[rolls.length - 1]}` : 'หัวห้องกดทอยได้เลย';
+    $('last').textContent = L.length ? `ออก ${rolls[rolls.length - 1]}!` : d.length ? `ลุ้น! ออก ${d.join(' หรือ ')} มีคนโดน` : rolls.length ? `ทอยไป ${rolls.length} ครั้ง · ล่าสุดออก ${rolls[rolls.length - 1]}` : (host ? 'แตะโต๊ะหรือกดปุ่มเพื่อทอย' : 'รอหัวห้องทอยลูกเต๋า');
     Fx.show(rolls[rolls.length - 1]);
   }
   $('board').replaceChildren(...Rules.list(vr).map(p => {
@@ -388,6 +409,7 @@ async function boot() {
   $('pun').oninput = () => { draft.pun = $('pun').value; renderSetup(); };
   const codeTiles = () => { const v = $('codeIn').value.replace(/\D/g, '').slice(0, 4); $('codeIn').value = v; [...$('joinTiles').querySelectorAll('.tile')].forEach((t, i) => { t.textContent = v[i] || ''; t.classList.toggle('cur', i === Math.min(v.length, 3)); }); };
   $('codeIn').oninput = codeTiles; $('codeIn').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
+  $('stage').onclick = stageTap; makeBokeh();
   $('start').onclick = startGame; $('roll').onclick = roll; $('again').onclick = again; $('edit').onclick = editSetup;
   $('mute').onclick = () => { Fx.setMuted(!Fx.muted); $('mute').textContent = Fx.muted ? '🔇' : '🔊'; };
   show('home');

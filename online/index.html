@@ -14,7 +14,7 @@
 --g1:#ffd96b;--g2:#ff9f2e;--gsh:#a0561a;--gglow:rgba(255,160,40,.3);--gink:#3a1600;--gborder:#ffe39a;
 --herosh:#a0471a;--heroglow:rgba(255,170,60,.5);
 --tile:#fff4e0;--tilesh:#c9a870;--tileink:#2a1244;--tilebtn:rgba(40,22,64,.75);--tilebtnsh:rgba(0,0,0,.35);
---ball:rgba(0,0,0,.35);--scrim:rgba(12,2,24,.78);--res1:#55153f;--res2:#250a3a;--lastsh:#000;
+--ball:rgba(0,0,0,.35);--pill:rgba(0,0,0,.6);--scrim:rgba(12,2,24,.78);--res1:#55153f;--res2:#250a3a;--lastsh:#000;
 --art-table:#14705a;--art-rim:#ffb938;
 --bk1:#ff6b8f;--bk2:#8a5cff;--bk3:#ffd96b;--t3-surface:felt;--t3-die:ivory;--t3-glow:0;
 --t3-table:#14705a;--t3-rail:#ffb938;--t3-rim:#ff4d8d;--t3-ground:#5a2a80;--conf:#ffc94a,#ff3d6e,#6fe7ff,#8dff8a,#ffffff}
@@ -33,7 +33,7 @@ html[data-theme="neon"]{--bk1:#3df5ff;--bk2:#ff2e97;--bk3:#8a5cff;--t3-surface:g
 --art-table:#1a0b5a;--art-rim:#3df5ff;--t3-table:#1a0b5a;--t3-rail:#3df5ff;--t3-rim:#3df5ff;--t3-ground:#2a0a6a;--conf:#3df5ff,#ff2e97,#ffffff,#7dffb0,#c08bff}
 html[data-theme="beach"]{--bk1:#ffffff;--bk2:#ffe66d;--bk3:#7ff9ff;--t3-surface:water;--t3-die:beach;--bg1:#8ef0f0;--bg2:#35b8d8;--bg3:#0f6f9a;--ink:#053148;--dim:#1f5f80;--gold:#e8431f;--hot:#e0245e;--ok:#0a8f4e;--card:rgba(255,255,255,.45);--line:rgba(255,255,255,.75);--input:rgba(255,255,255,.6);--err:#c0143c;--focus:#e8431f;--banner:#fff3c4;
 --p1:#ff8a65;--p2:#e8431f;--psh:#9a2a10;--pglow:rgba(232,67,31,.35);--g1:#ffe66d;--g2:#ffb300;--gsh:#b07a00;--gglow:rgba(255,179,0,.35);--gink:#4a2a00;--gborder:#fff3a8;--herosh:#b3361a;--heroglow:rgba(255,255,255,.7);
---tile:#ffffff;--tilesh:#8cc9dc;--tileink:#053148;--tilebtn:rgba(255,255,255,.6);--tilebtnsh:rgba(5,49,72,.25);--ball:rgba(255,255,255,.5);--scrim:rgba(5,49,72,.6);--res1:#fff3e0;--res2:#ffd9a8;--lastsh:rgba(255,255,255,.95);
+--tile:#ffffff;--tilesh:#8cc9dc;--tileink:#053148;--tilebtn:rgba(255,255,255,.6);--tilebtnsh:rgba(5,49,72,.25);--ball:rgba(255,255,255,.5);--scrim:rgba(5,49,72,.6);--res1:#fff3e0;--res2:#ffd9a8;--lastsh:rgba(255,255,255,.95);--pill:rgba(255,255,255,.9);
 --art-table:#19b3a6;--art-rim:#ff7a59;--t3-table:#19b3a6;--t3-rail:#ff7a59;--t3-rim:#ffe66d;--t3-ground:#8ef0f0;--conf:#ff6b3d,#ffb300,#0f9bd8,#19b3a6,#ffffff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(120% 80% at 50% 0,var(--bg1),var(--bg2) 55%,var(--bg3)) fixed var(--bg3);color:var(--ink);font:16px/1.45 Kanit,system-ui,sans-serif;min-height:calc(var(--vh,1vh)*100)}
@@ -74,7 +74,7 @@ input:focus{border-color:var(--gold)}
 
 /* กล่อง/แผง */
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin-top:10px}
-.panel h3{margin:0 0 8px;font-size:16px;font-weight:600}#presets button{padding:6px 12px;font-size:15px}.panel input{padding:10px 14px}
+.panel h3{margin:0 0 8px;font-size:16px;font-weight:600}#presets{gap:6px}#presets button{padding:5px 9px;font-size:14px}.panel input{padding:10px 14px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .cnt button{padding:8px 0;border-radius:16px;font-size:26px;font-weight:800;line-height:1.1}
@@ -117,7 +117,9 @@ input:focus{border-color:var(--gold)}
 #v-play:not([hidden]){display:flex;flex-direction:column;min-height:calc(var(--vh,1vh)*100 - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 #stage{position:relative;flex:1;min-height:180px;margin:4px -16px} /* ลูกเต๋าขยายเต็มพื้นที่ที่เหลือ */
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#last{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-weight:600;font-size:18px;text-shadow:0 2px 8px var(--lastsh);pointer-events:none;padding:0 12px}
+#last{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:17px;line-height:1.25;margin:4px 0 8px;padding:8px 14px;border-radius:16px;background:var(--pill);border:2px solid var(--line);color:var(--ink);min-height:44px}
+#last.hot{border-color:var(--hot);box-shadow:0 0 14px color-mix(in srgb,var(--hot) 55%,transparent)}
+.nchip{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:50%;background:linear-gradient(var(--g1),var(--g2));border:2px solid var(--gborder);color:var(--gink);font-weight:800;font-size:16px}
 #flat{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:var(--gold)}
 #vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px rgba(255,20,70,.75);opacity:0;transition:opacity .3s}
 body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}15%{opacity:1}30%{opacity:.35}45%{opacity:.85}}
@@ -145,6 +147,23 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 #bokeh i{position:absolute;border-radius:50%;background:radial-gradient(circle,var(--bk) 0%,transparent 68%);opacity:0;animation:bk var(--d) ease-in-out var(--dl) infinite}
 @keyframes bk{0%{transform:translateY(40px) scale(.7);opacity:0}30%{opacity:.4}70%{opacity:.28}100%{transform:translateY(-90px) scale(1.2);opacity:0}}
 #stage{cursor:pointer}
+/* โหมดการ์ด */
+.cardhd{display:flex;align-items:center;justify-content:space-between;gap:10px}.cardhd h3{margin:0!important}#cardTog{flex-wrap:nowrap}#cardTog button{padding:5px 16px;font-size:15px}#cardHint{font-size:13px;margin-top:6px}
+#cardBox{display:grid;gap:8px}
+.crow{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px}
+.fc{flex:none;width:50px;height:68px;perspective:500px}
+.fci{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.crow.open .fci{transform:rotateY(180deg)}
+.fc .face{position:absolute;inset:0;border-radius:10px;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--gold);text-align:center;line-height:1.1}
+.fc .back{background:repeating-linear-gradient(45deg,var(--res2),var(--res2) 6px,var(--res1) 6px,var(--res1) 12px);font-size:24px}
+.fc .front{background:linear-gradient(var(--g1),var(--g2));color:var(--gink);transform:rotateY(180deg);font-weight:800;padding:2px;align-content:center}
+.fc .front b{display:block;font-size:26px;line-height:1}.fc .front small{display:block;font-size:11px;font-weight:600;margin-top:2px}
+.ci{min-width:0;flex:1}.ci b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci .cn{display:block;font-size:14px;color:var(--dim)}
+.card.multi{gap:8px;padding:14px 16px 14px}.card.multi strong{font-size:26px}.card.multi .boom{font-size:40px}.card.multi .pbox{margin-top:0;padding:6px 12px}.card.multi .pbox b{font-size:20px}.card.multi .btns{margin-top:4px;gap:10px}.card.multi .crow{padding:6px 10px}.card.multi .fc{width:44px;height:58px}
+@media (max-height:720px){.card.multi .boom{display:none}.card.multi .lead{margin-top:0}}
+.ci .co{display:block;font-size:17px;font-weight:600;color:var(--gold)}
+.crow:not(.open) .co{visibility:hidden}.crow.safe .co{color:var(--ok)}.crow.miss .co{color:var(--ink);font-weight:400;font-size:15px}
 /* ปุ่ม/แผ่นเลือกธีม */
 .themeBtn{width:40px;height:40px;padding:0;border-radius:14px;font-size:19px;display:grid;place-items:center;flex:none}
 #themeSheet{position:fixed;inset:0;z-index:7;display:grid;align-items:end;justify-items:center;padding:12px;background:var(--scrim)}
@@ -196,9 +215,12 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
     <p id="punWrap" style="margin:10px 0 0"><input id="pun" maxlength="120" placeholder="พิมพ์บทลงโทษของคุณ" aria-label="บทลงโทษ"></p>
   </div>
   <div class="panel">
-    <h3>เล่นคนละกี่ตัวเลข</h3>
+    <h3>เล่นคนละกี่ตัวเลข <small style="font-weight:400;color:var(--dim);font-size:13px">ยิ่งเลือกมาก ยิ่งลุ้นนาน</small></h3>
     <div class="cnt" id="counts"></div>
-    <p class="hint">ยิ่งเลือกหลายตัว ยิ่งได้ลุ้นนาน</p>
+  </div>
+  <div class="panel">
+    <div class="cardhd"><h3>🃏 โหมดการ์ด</h3><div class="row" id="cardTog"><button id="cardOff">ปิด</button><button id="cardOn">เปิด</button></div></div>
+    <p class="hint" id="cardHint"></p>
   </div>
   <div class="foot"><button class="big" id="saveSetup">สร้างห้อง</button></div>
 </div>
@@ -217,7 +239,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="top"><button class="back" id="b-lobby" aria-label="ออกจากห้อง">←</button><h2>ห้องของคุณ</h2><button class="themeBtn" style="margin-left:auto" aria-label="เปลี่ยนธีมสี">🎨</button></div>
   <p class="sub">บอกรหัสนี้ให้เพื่อน</p>
   <div class="tiles" id="codeTiles"></div>
-  <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><span class="dim" id="ln"></span><br><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
+  <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><span class="dim" id="ln"></span><br><span class="dim" id="lcard" hidden style="color:var(--gold)">🃏 โหมดการ์ดเปิดอยู่</span><br><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
   <h3 style="margin:12px 0 0;font-size:17px" id="lcount"></h3>
   <div id="plist"></div>
   <div class="foot">
@@ -252,7 +274,8 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 <div id="v-play" hidden>
   <div class="bar"><div id="rule"></div><button class="themeBtn" aria-label="เปลี่ยนธีมสี">🎨</button><button id="mute" aria-label="เปิดปิดเสียง"></button></div>
   <div class="sub">รหัสห้อง <b id="pcode"></b></div>
-  <div id="stage"><div id="flat" hidden></div><div id="last" aria-live="polite"></div></div>
+  <div id="stage"><div id="flat" hidden></div></div>
+  <div id="last" aria-live="polite"></div>
   <div id="board"></div>
   <button class="big" id="roll" hidden>🎲 ทอยลูกเต๋า</button>
   <p class="sub" id="waitroll" hidden>รอหัวห้องทอยลูกเต๋า…</p>
@@ -266,6 +289,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="lead">โดนแล้ว!</div>
   <strong id="who"></strong>
   <div class="pbox"><span>บทลงโทษ</span><b id="what"></b></div>
+  <div id="cardBox" hidden></div>
   <div class="btns" id="hostbtns" hidden><button class="big" id="again">เล่นอีกรอบ</button><button class="big ghost" id="edit">แก้บทลงโทษ / เลข</button></div>
   <p class="sub" id="guestwait" hidden>รอหัวห้องเริ่มรอบใหม่…</p>
 </div></div>

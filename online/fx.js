@@ -102,7 +102,7 @@ const Fx = (() => {
     } catch (e) { R = null; die = null; flat.hidden = false; return false; }
   }
   function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!R || !w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); }
-  function view(z) { const a = cam.aspect, d = Math.max(9.6, 10.6 / a) * (1 - z * .3); cam.position.set(shX, d * .87 + shY, d * .5); cam.lookAt(0, z * .5, 0); }
+  function view(z) { const a = cam.aspect, d = Math.max(11.6, 10.8 / a) * (1 - z * .3); cam.position.set(shX, d * .87 + shY, d * .5); cam.lookAt(0, z * .5, 0); }
   function draw() { if (!R) return; if (shakeAmp > .003) { shX = (Math.random() - .5) * shakeAmp; shY = (Math.random() - .5) * shakeAmp; shakeAmp *= .86; } else { shX = shY = 0; } view(zoom); R.render(scene, cam); }
   function rest(v) { const i = FACE.indexOf(v || 1); return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...NORM[i]), new THREE.Vector3(0, 1, 0)); }
   function show(v) {

@@ -5,9 +5,39 @@
 
 // เวลา (มิลลิวินาที): ส่งสัญญาณทุก hb, ถือว่าหลุดเมื่อเงียบเกิน stale (ต้องมากกว่า 20 วินาทีที่กฎ Firebase กำหนด)
 const T = Object.assign({ hb: 8000, stale: 30000, tick: 3000 }, window.DICE_TIMING || {});
-const PRE = ['ดื่มหมด 1 แก้ว', 'ดื่มครึ่งแก้ว', 'ดื่ม 1 อึกโตๆ', 'ดื่ม 2 อึกโตๆ', 'ดื่ม 1 อึกเล็ก'];
+const PRE = ['ดื่มหมด 1 แก้ว', 'ดื่มครึ่งแก้ว', 'ดื่ม 1 อึกโตๆ', 'ดื่ม 2 อึกโตๆ', 'ดื่ม 3 อึกโตๆ', 'ดื่ม 1 อึกเล็ก'];
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+
+/* ---------- โหมดการ์ด ----------
+   คนแพ้จั่วการ์ดป้องกัน 1 ใบ (สุ่มเท่ากันทุกใบ โดยหัวห้อง เขียนพร้อมผลทอยครั้งสุดท้าย)
+   CARD_RULE = 'match'  : การ์ดป้องกันได้เฉพาะบทลงโทษที่ตรงกับการ์ด (เช่น "ป้องกัน 1 แก้ว" ↔ "ดื่มหมด 1 แก้ว") ตรง = รอดตัว ไม่ตรง = ดื่มตามปกติ
+   CARD_RULE = 'reduce' : (เก็บไว้เผื่ออนาคต) การ์ดหักปริมาณออกจาก "ดื่มหมด 1 แก้ว" ตามค่า protect ป้องกันเกินถือว่ารอดตัว
+   บทลงโทษที่พิมพ์เองไม่ใช้การ์ดทั้งสองแบบ */
+let CARD_RULE = 'match'; // let: ให้เทสต์สลับเป็น 'reduce' ได้
+const GLASS = 8; // (ใช้กับ 'reduce') 1 แก้ว = 8 อึกโต
+const CARDS = [
+  { name: 'ป้องกัน 1 แก้ว', short: ['1', 'แก้ว'], protect: 8, pun: 'ดื่มหมด 1 แก้ว' },
+  { name: 'ป้องกันครึ่งแก้ว', short: ['½', 'แก้ว'], protect: 4, pun: 'ดื่มครึ่งแก้ว' },
+  { name: 'ป้องกัน 1 อึกโตๆ', short: ['1', 'อึกโต'], protect: 1, pun: 'ดื่ม 1 อึกโตๆ' },
+  { name: 'ป้องกัน 2 อึกโตๆ', short: ['2', 'อึกโต'], protect: 2, pun: 'ดื่ม 2 อึกโตๆ' },
+  { name: 'ป้องกัน 3 อึกโตๆ', short: ['3', 'อึกโต'], protect: 3, pun: 'ดื่ม 3 อึกโตๆ' },
+  { name: 'ป้องกัน 1 อึกเล็ก', short: ['1', 'อึกเล็ก'], protect: 0.5, pun: 'ดื่ม 1 อึกเล็ก' },
+];
+// บทลงโทษนี้ใช้การ์ดได้ไหม (ต้องเปิดโหมด + เป็นบทลงโทษที่มีการ์ดคู่)
+const punUsesCards = pun => { pun = String(pun).trim(); return CARD_RULE === 'match' ? CARDS.some(c => c.pun === pun) : pun === 'ดื่มหมด 1 แก้ว'; };
+const cardEligible = r => !!(r && r.cardMode && punUsesCards(r.pun));
+function randCard() { const n = CARDS.length; const a = new Uint8Array(1); do crypto.getRandomValues(a); while (a[0] >= 256 - 256 % n); return a[0] % n; }
+function cardOutcome(c, pun) {
+  pun = String(pun).trim();
+  if (CARD_RULE === 'match') return c.pun === pun ? { safe: true, text: 'รอดตัว! ไม่ต้องดื่ม' } : { miss: true, text: 'การ์ดไม่ตรงกับบทลงโทษ ดื่มตามปกติ' };
+  const left = GLASS - c.protect;
+  if (left <= 0) return { safe: true, text: 'รอดตัว! ไม่ต้องดื่ม' };
+  if (c.protect === 4) return { text: 'ดื่มครึ่งแก้ว' };
+  if (c.protect === 0.5) return { text: 'ดื่มหมดแก้ว เว้นไว้ 1 อึกเล็ก' };
+  return { text: `ดื่มอีก ${left} อึกโตๆ` };
+}
+let cardsOpen = false, cardTimer = null;
 
 /* ---------- ฉากหลังโบเก้ ---------- */
 function makeBokeh() {
@@ -81,7 +111,7 @@ function show(view) { VIEWS.forEach(v => { $('v-' + v).hidden = v !== view; }); 
 // หน้าที่ผู้ใช้เลือกเอง (null = ให้ระบบเลือกตามสถานะ): 'lobby' | 'pick' | 'setup'
 let realDb = null, solo = false; // solo = โหมดทดลองคนเดียว: ใช้ฐานข้อมูลในเครื่อง + บอท ไม่แตะ Firebase
 let customOpen = false; // เปิดช่องพิมพ์บทลงโทษเอง
-let uiView = null, draft = { pun: PRE[0], n: 3 }, editing = false;
+let uiView = null, draft = { pun: PRE[0], n: 3, cardMode: false }, editing = false;
 const AV = ['#6fe7ff', '#8dff8a', '#ffb3d9', '#ffd96b', '#c9a8ff', '#ffa07a'];
 
 /* ---------- โหมดทดลองคนเดียว ---------- */
@@ -97,7 +127,7 @@ function exitSolo() {
 /* ---------- เข้า/ออกห้อง ---------- */
 function watch(c) {
   unwatch();
-  code = c; if (!solo) store.set(LAST, c); shown = 0; animating = false; primed = false; pendingLoss = false;
+  code = c; if (!solo) store.set(LAST, c); shown = 0; animating = false; primed = false; pendingLoss = false; cardsOpen = false; clearTimeout(cardTimer); cardTimer = null;
   roomRef = db.ref('rooms/' + c);
   let seen = false;
   roomRef.on('value', s => {
@@ -107,7 +137,7 @@ function watch(c) {
     }
     seen = true; room = s.val();
     // Firebase ตัด array ว่างทิ้ง จึงเติมค่าเริ่มต้นกลับ
-    room.rolls = room.rolls || [];
+    room.rolls = room.rolls || []; room.draws = room.draws || {}; room.cardMode = !!room.cardMode;
     Object.values(room.players || {}).forEach(p => { p.picks = p.picks || []; });
     if (!me()) { say('คุณไม่ได้อยู่ในห้องนี้แล้ว'); leaveLocal(); return; }
     if (!presenceTimer) startPresence();
@@ -165,7 +195,7 @@ async function createRoom() {
   for (let i = 0; i < 12; i++) {
     const c = String(1000 + Math.floor(Math.random() * 9000));
     const r = await db.ref('rooms/' + c).transaction(cur => cur ? undefined : {
-      hostUid: uid, phase: 'lobby', pun: draft.pun.trim(), n: draft.n, createdAt: Date.now(),
+      hostUid: uid, phase: 'lobby', pun: draft.pun.trim(), n: draft.n, cardMode: !!draft.cardMode, createdAt: Date.now(),
       players: { [uid]: { name, picks: [], joinedAt: Date.now(), seen: db.TS }, ...(solo ? makeBots(draft.n) : {}) },
     });
     if (r.committed) { uiView = null; return watch(c); }
@@ -203,7 +233,7 @@ async function leaveRoom() {
 /* ---------- การกระทำ ---------- */
 const hostUpdate = patch => roomRef.update(patch);
 function saveEdit() { // หัวห้องแก้กติกาจากหน้าตั้งกติกา
-  const patch = { pun: draft.pun.trim(), n: draft.n };
+  const patch = { pun: draft.pun.trim(), n: draft.n, cardMode: !!draft.cardMode };
   if (draft.n !== room.n) Rules.list(room).forEach(p => { patch[`players/${p.uid}/picks`] = p.picks.slice(0, draft.n); });
   hostUpdate(patch); uiView = null; editing = false; render();
 }
@@ -213,12 +243,21 @@ function togglePick(v) {
   const picks = on ? p.picks.filter(a => a !== v) : [...p.picks, v].sort();
   db.ref(`rooms/${code}/players/${uid}/picks`).set(picks);
 }
-function startGame() { hostUpdate({ phase: 'play', rolls: null }); }
+function startGame() { hostUpdate({ phase: 'play', rolls: null, draws: null }); }
 async function roll() {
   if (rolling || animating || !isHost() || Rules.losers(vroom()).length) return;
   rolling = true; $('roll').disabled = true;
   const v = Rules.d6();
-  await hostUpdate({ rolls: [...Rules.rolls(room), v] }); // ทุกเครื่อง (รวมหัวห้อง) เล่นอนิเมชันตามผลนี้เอง
+  const rolls = [...Rules.rolls(room), v], patch = { rolls };
+  const L = Rules.losers({ ...room, rolls });
+  if (L.length && cardEligible(room)) patch.draws = Object.fromEntries(L.map(p => [p.uid, randCard()])); // หัวห้องสุ่มการ์ดพร้อมผลทอย ทุกเครื่องเห็นใบเดียวกัน
+  await hostUpdate(patch); // ทุกเครื่อง (รวมหัวห้อง) เล่นอนิเมชันตามผลนี้เอง
+}
+// แถบสถานะใต้โต๊ะ: ข้อความ + เลขเป็นเม็ดกลม (hot = ช่วงลุ้น ขอบแดง)
+const orList = nums => nums.flatMap((n, i) => (i ? ['หรือ', n] : [n]));
+function setStatus(parts, hot) {
+  const box = $('last'); box.classList.toggle('hot', !!hot);
+  box.replaceChildren(...parts.map(p => (typeof p === 'number' ? el('b', 'nchip', p) : el('span', '', p))));
 }
 let lastRollEnd = 0, hintTimer = null;
 // แตะที่ใดก็ได้บนโต๊ะเพื่อทอย (เฉพาะหัวห้อง) — ไม่รับแตะระหว่างอนิเมชัน และช่วงสั้นๆ หลังลูกเต๋าหยุด กันทอยพลาด
@@ -226,12 +265,12 @@ function stageTap() {
   if (!room || room.phase !== 'play' || animating || rolling || Rules.losers(vroom()).length) return;
   if (Date.now() - lastRollEnd < 700) return;
   if (!isHost()) {
-    $('last').textContent = 'รอหัวห้องทอยลูกเต๋า…'; clearTimeout(hintTimer); hintTimer = setTimeout(() => { if (!animating) renderPlay(); }, 1500); return;
+    setStatus(['รอหัวห้องทอยลูกเต๋า…']); clearTimeout(hintTimer); hintTimer = setTimeout(() => { if (!animating) renderPlay(); }, 1500); return;
   }
   roll();
 }
-const again = () => hostUpdate({ rolls: null });
-const editSetup = () => hostUpdate({ phase: 'lobby', rolls: null });
+const again = () => hostUpdate({ rolls: null, draws: null });
+const editSetup = () => hostUpdate({ phase: 'lobby', rolls: null, draws: null });
 
 /* ---------- วาดหน้าจอ ---------- */
 function render() {
@@ -261,7 +300,7 @@ function renderLobbyList() {
   show('lobby');
   const host = isHost(), list = Rules.list(room), n = room.n, mine = me(), ready = Rules.ready(mine, n);
   $('codeTiles').replaceChildren(...tilesOf(code));
-  $('lpun').textContent = room.pun; $('ln').textContent = `คนละ ${n} ตัวเลข`; $('editSet').hidden = !host;
+  $('lpun').textContent = room.pun; $('lcard').hidden = !room.cardMode; $('ln').textContent = `คนละ ${n} ตัวเลข`; $('editSet').hidden = !host;
   $('lcount').textContent = `ผู้เล่น ${list.length} คน`;
   $('plist').replaceChildren(...list.map(p => {
     const me_ = p.uid === uid, off = isStale(p) && !me_, ok = Rules.ready(p, n);
@@ -311,6 +350,10 @@ function renderSetup() {
   $('presets').replaceChildren(...chips, add);
   $('punWrap').hidden = !custom;
   if (document.activeElement !== $('pun')) $('pun').value = PRE.includes(draft.pun) ? '' : draft.pun;
+  $('cardOff').className = draft.cardMode ? '' : 'on'; $('cardOn').className = draft.cardMode ? 'on' : '';
+  const okPun = punUsesCards(draft.pun);
+  $('cardHint').textContent = !draft.cardMode ? 'คนแพ้จั่วการ์ดป้องกัน ตรงกับบทลงโทษ = รอดตัว (ปิดอยู่)' : okPun ? 'คนแพ้จั่วการ์ด 1 ใบ ตรงกับบทลงโทษ = รอดตัว ไม่ตรง = ดื่มตามปกติ' : '⚠️ บทลงโทษที่พิมพ์เองไม่ใช้การ์ด (ใช้ได้เฉพาะปุ่มสำเร็จรูป)';
+  $('cardHint').style.color = draft.cardMode && !okPun ? 'var(--hot)' : '';
   $('counts').replaceChildren(...[1, 2, 3].map(k => { const b = el('button', draft.n === k ? 'on' : '', k); b.append(el('small', '', 'ตัวเลข')); b.onclick = () => { draft.n = k; renderSetup(); }; return b; }));
 }
 
@@ -334,7 +377,7 @@ function animateNext() {
   const d = Rules.danger(before), tense = d.length > 0;
   show('play'); initStage();
   document.body.classList.toggle('tense', tense);
-  $('last').textContent = tense ? `ระวัง… ${d.join(' หรือ ')}!` : 'กำลังทอย…';
+  tense ? setStatus(['ระวัง…', ...orList(d)], true) : setStatus(['กำลังทอย…']);
   $('roll').disabled = true;
   if (tense) Fx.heartbeat();
   Fx.throwDie(v, tense, () => {
@@ -348,9 +391,34 @@ function animateNext() {
   });
 }
 
+// การ์ดของคนแพ้: เริ่มคว่ำ แล้วพลิกเปิดพร้อมกันทุกเครื่องหลังผลแพ้ขึ้นจอสักครู่
+function renderCards(L) {
+  const box = $('cardBox'), ds = room.draws || {}, rows = L.filter(p => ds[p.uid] !== undefined && CARDS[ds[p.uid]]);
+  if (!cardEligible(room) || !rows.length) { box.hidden = true; box.replaceChildren(); $('result').querySelector('.lead').textContent = 'โดนแล้ว!'; return; }
+  box.hidden = false; $('result').querySelector('.card').classList.toggle('multi', rows.length > 1); // หลายคนแพ้: ย่อให้พอดีจอ
+  box.replaceChildren(...rows.map(p => {
+    const c = CARDS[ds[p.uid]], o = cardOutcome(c, room.pun), row = el('div', 'crow' + (cardsOpen ? ' open' : '') + (o.safe ? ' safe' : '') + (o.miss ? ' miss' : ''));
+    const fc = el('div', 'fc'), fci = el('div', 'fci'), back = el('div', 'face back', '🃏'), front = el('div', 'face front'); front.append(el('b', '', c.short[0]), el('small', '', c.short[1]));
+    fci.append(back, front); fc.append(fci);
+    const ci = el('div', 'ci'); ci.append(el('b', '', p.name), el('span', 'cn', cardsOpen ? c.name : 'กำลังจั่วการ์ด…'), el('span', 'co', o.text));
+    row.append(fc, ci); return row;
+  }));
+  const allSafe = rows.length === L.length && rows.every(p => cardOutcome(CARDS[ds[p.uid]], room.pun).safe);
+  $('result').querySelector('.lead').textContent = cardsOpen && allSafe ? 'รอดตัวไปก่อน! 🛡️' : 'โดนแล้ว!';
+}
+function scheduleReveal() {
+  if (cardsOpen || cardTimer || !cardEligible(room) || $('cardBox').hidden) return;
+  cardTimer = setTimeout(() => {
+    cardTimer = null; cardsOpen = true; if (!room) return;
+    const L = Rules.losers(vroom()); renderCards(L);
+    const ds = room.draws || {}, safe = L.some(p => ds[p.uid] !== undefined && CARDS[ds[p.uid]] && cardOutcome(CARDS[ds[p.uid]], room.pun).safe);
+    safe ? [660, 880, 1175].forEach((f, i) => Fx.tone(f, .25, 'sine', .18, i * .1)) : Fx.tone(520, .2, 'triangle', .15);
+  }, 1100);
+}
+
 function celebrateLoss() {
   pendingLoss = false; if (!Rules.losers(vroom()).length) return;
-  $('result').hidden = false; Fx.confetti($('fx')); Fx.loseSting();
+  $('result').hidden = false; Fx.confetti($('fx')); Fx.loseSting(); scheduleReveal();
   document.body.classList.add('quake'); setTimeout(() => document.body.classList.remove('quake'), 600);
   const b = isHost() ? $('again') : null; if (b) b.focus();
 }
@@ -366,7 +434,11 @@ function renderPlay() {
   $('pcode').textContent = code; $('rule').textContent = 'โทษ: ' + room.pun;
   $('mute').textContent = Fx.muted ? '🔇' : '🔊';
   if (!animating) {
-    $('last').textContent = L.length ? `ออก ${rolls[rolls.length - 1]}!` : d.length ? `ลุ้น! ออก ${d.join(' หรือ ')} มีคนโดน` : rolls.length ? `ทอยไป ${rolls.length} ครั้ง · ล่าสุดออก ${rolls[rolls.length - 1]}` : (host ? 'แตะโต๊ะหรือกดปุ่มเพื่อทอย' : 'รอหัวห้องทอยลูกเต๋า');
+    const lastV = rolls[rolls.length - 1];
+    L.length ? setStatus(['ออก', lastV, '!'], true)
+      : d.length ? setStatus(['ลุ้น! ออก', ...orList(d), 'มีคนโดน'], true)
+      : rolls.length ? setStatus([`ทอยไป ${rolls.length} ครั้ง · ล่าสุดออก`, lastV])
+      : setStatus([host ? 'แตะโต๊ะหรือกดปุ่มเพื่อทอย' : 'รอหัวห้องทอยลูกเต๋า']);
     Fx.show(rolls[rolls.length - 1]);
   }
   $('board').replaceChildren(...Rules.list(vr).map(p => {
@@ -380,8 +452,9 @@ function renderPlay() {
   if (L.length) {
     $('who').textContent = L.map(p => p.name).join(' + '); $('what').textContent = room.pun;
     $('hostbtns').hidden = !host; $('guestwait').hidden = host;
-    if (!animating && !pendingLoss) $('result').hidden = false;
-  } else $('result').hidden = true;
+    renderCards(L);
+    if (!animating && !pendingLoss) { $('result').hidden = false; scheduleReveal(); }
+  } else { $('result').hidden = true; cardsOpen = false; clearTimeout(cardTimer); cardTimer = null; $('cardBox').hidden = true; }
 }
 
 /* ---------- เริ่มต้น ---------- */
@@ -394,8 +467,8 @@ async function boot() {
   $('themeSheet').onclick = e => { if (e.target === $('themeSheet')) $('themeSheet').hidden = true; };
   $('mockBanner').hidden = !db.mock;
   const nameVal = () => store.get(NAME) || '';
-  $('goCreate').onclick = () => { say(''); exitSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 3 }; $('nameC').value = nameVal(); renderSetup(); };
-  $('goSolo').onclick = () => { say(''); enterSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 2 }; $('nameC').value = nameVal() || 'ฉัน'; renderSetup(); };
+  $('goCreate').onclick = () => { say(''); exitSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 3, cardMode: false }; $('nameC').value = nameVal(); renderSetup(); };
+  $('goSolo').onclick = () => { say(''); enterSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 2, cardMode: true }; $('nameC').value = nameVal() || 'ฉัน'; renderSetup(); };
   $('goJoin').onclick = () => { say(''); $('nameJ').value = nameVal(); $('codeIn').value = ''; codeTiles(); show('join'); $('codeIn').focus(); };
   $('saveSetup').onclick = () => (editing ? saveEdit() : createRoom());
   $('doJoin').onclick = joinRoom;
@@ -405,8 +478,9 @@ async function boot() {
   $('b-pick').onclick = () => { uiView = 'lobby'; render(); };
   $('confirmPick').onclick = () => { uiView = null; render(); };
   $('toPick').onclick = $('wEdit').onclick = () => { uiView = 'pick'; render(); };
-  $('editSet').onclick = () => { customOpen = false; editing = true; draft = { pun: room.pun, n: room.n }; uiView = 'setup'; render(); };
+  $('editSet').onclick = () => { customOpen = false; editing = true; draft = { pun: room.pun, n: room.n, cardMode: !!room.cardMode }; uiView = 'setup'; render(); };
   $('pun').oninput = () => { draft.pun = $('pun').value; renderSetup(); };
+  $('cardOff').onclick = () => { draft.cardMode = false; renderSetup(); }; $('cardOn').onclick = () => { draft.cardMode = true; renderSetup(); };
   const codeTiles = () => { const v = $('codeIn').value.replace(/\D/g, '').slice(0, 4); $('codeIn').value = v; [...$('joinTiles').querySelectorAll('.tile')].forEach((t, i) => { t.textContent = v[i] || ''; t.classList.toggle('cur', i === Math.min(v.length, 3)); }); };
   $('codeIn').oninput = codeTiles; $('codeIn').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
   $('stage').onclick = stageTap; makeBokeh();

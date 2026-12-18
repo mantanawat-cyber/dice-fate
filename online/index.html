@@ -113,8 +113,16 @@ input:focus{border-color:var(--gold)}
 .wait-t{font-size:26px;font-weight:800;color:var(--gold);text-align:center;margin:6px 0 2px}
 
 /* ช่วงเล่น */
-.bar{display:flex;gap:8px;align-items:center}.bar button{padding:6px 12px}
-#rule{flex:1;text-align:center;color:var(--gold);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* หัวหน้าเล่น: รหัสห้อง (แตะคัดลอก) + ปุ่มธีม/เสียง แล้วแถบบทลงโทษใหญ่ */
+.phead{display:flex;gap:8px;align-items:center}.grow{flex:1}
+.roomchip{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 12px;border-radius:14px;background:var(--pill);border:1px solid var(--line);color:var(--ink)}
+.roomchip .rl{font-size:13px;color:var(--dim);font-weight:600}
+.rtiles{display:flex;gap:4px}.rtiles .tile{width:24px;height:31px;border-radius:7px;font-size:19px;box-shadow:0 2px 0 var(--tilesh)}
+#punBanner{margin:8px 0 2px;padding:6px 14px 8px;border-radius:16px;background:var(--pill);border:2px solid var(--gold);text-align:center;box-shadow:0 0 16px color-mix(in srgb,var(--gold) 30%,transparent)}
+#punBanner .pbl{display:block;font-size:12px;letter-spacing:.04em;color:var(--dim);font-weight:600}
+#rule{display:block;font-size:clamp(20px,6vw,26px);line-height:1.2;font-weight:800;color:var(--gold);overflow-wrap:anywhere}
+#punBanner.drawn{animation:flick .35s}
+#playfoot{padding-top:6px}#playfoot .big{margin-top:6px}
 #v-play:not([hidden]){display:flex;flex-direction:column;min-height:calc(var(--vh,1vh)*100 - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 #stage{position:relative;flex:1;min-height:180px;margin:4px -16px} /* ลูกเต๋าขยายเต็มพื้นที่ที่เหลือ */
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -148,6 +156,13 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 #bokeh i{position:absolute;border-radius:50%;background:radial-gradient(circle,var(--bk) 0%,transparent 68%);opacity:0;animation:bk var(--d) ease-in-out var(--dl) infinite}
 @keyframes bk{0%{transform:translateY(40px) scale(.7);opacity:0}30%{opacity:.4}70%{opacity:.28}100%{transform:translateY(-90px) scale(1.2);opacity:0}}
 #stage{cursor:pointer}
+/* สุ่มบทลงโทษ */
+.cnt2{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}.cnt2 button{padding:7px 4px;font-size:15px}
+#presets button.dice{border-style:dashed}
+#presets button.pool.on::before{content:'✓ '}
+@keyframes flick{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+#presets button.flick{animation:flick .18s}
+#what.spin{opacity:.85;font-style:italic}
 /* โหมดการ์ด */
 .cnt3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cnt3 button{padding:7px 4px;font-size:15px}
 /* การ์ดในมือ (โหมดสะสม): ป้ายแตะดูรายละเอียดได้ เขียว = ใช้ได้กับบทลงโทษตอนนี้ เทา = ยังใช้ไม่ได้ */
@@ -179,7 +194,7 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 .ci .co{display:block;font-size:17px;font-weight:600;color:var(--gold)}
 .crow:not(.open) .co{visibility:hidden}.crow.safe .co{color:var(--ok)}.crow.miss .co{color:var(--ink);font-weight:400;font-size:15px}
 /* ปุ่ม/แผ่นเลือกธีม */
-.themeBtn{width:40px;height:40px;padding:0;border-radius:14px;font-size:19px;display:grid;place-items:center;flex:none}
+.themeBtn,.iconBtn{width:40px;height:40px;padding:0;border-radius:14px;font-size:19px;display:grid;place-items:center;flex:none}
 #themeSheet,#cardSheet{position:fixed;inset:0;z-index:7;display:grid;align-items:end;justify-items:center;padding:12px;background:var(--scrim)}
 .sheet{width:min(100%,420px);max-height:100%;overflow:auto;background:linear-gradient(var(--res1),var(--res2));border:2px solid var(--gold);border-radius:24px;padding:14px;color:var(--ink)}
 .sheet h3{margin:0 0 4px;font-size:18px}
@@ -225,7 +240,9 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="panel" id="setName"><h3>ชื่อของคุณ</h3><input id="nameC" maxlength="20" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off"></div>
   <div class="panel">
     <h3>บทลงโทษ</h3>
-    <div class="row" id="presets"></div>
+    <div class="cnt2" id="punMode"><button id="pmFixed">เลือกอันเดียว</button><button id="pmRand">🎲 สุ่มทุกครั้งที่แพ้</button></div>
+    <div class="row" id="presets" style="margin-top:8px"></div>
+    <p class="hint" id="poolHint" hidden></p>
     <p id="punWrap" style="margin:10px 0 0"><input id="pun" maxlength="120" placeholder="พิมพ์บทลงโทษของคุณ" aria-label="บทลงโทษ"></p>
   </div>
   <div class="panel">
@@ -253,7 +270,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="top"><button class="back" id="b-lobby" aria-label="ออกจากห้อง">←</button><h2>ห้องของคุณ</h2><button class="themeBtn" style="margin-left:auto" aria-label="เปลี่ยนธีมสี">🎨</button></div>
   <p class="sub" id="codeHint">บอกรหัสนี้ให้เพื่อน</p>
   <div class="tiles" id="codeTiles"></div>
-  <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><div class="dim" id="ln"></div><div class="dim" id="lcard" hidden style="color:var(--gold)"></div><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
+  <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><div class="dim" id="ln"></div><div class="dim" id="lpool" hidden style="font-size:13px"></div><div class="dim" id="lcard" hidden style="color:var(--gold)"></div><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
   <h3 style="margin:12px 0 0;font-size:17px" id="lcount"></h3>
   <div id="plist"></div>
   <form id="addFriend" class="row" style="flex-wrap:nowrap;margin-top:10px" hidden><input id="friendName" maxlength="20" placeholder="พิมพ์ชื่อเพื่อน" aria-label="ชื่อเพื่อน" autocomplete="off"><button style="white-space:nowrap">+ เพิ่มเพื่อน</button></form>
@@ -289,14 +306,20 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 
 <!-- ช่วงเล่น -->
 <div id="v-play" hidden>
-  <div class="bar"><div id="rule"></div><button class="themeBtn" aria-label="เปลี่ยนธีมสี">🎨</button><button id="mute" aria-label="เปิดปิดเสียง"></button></div>
-  <div class="sub">รหัสห้อง <b id="pcode"></b></div>
+  <div class="phead">
+    <button class="roomchip" id="roomchip" type="button" aria-label="รหัสห้อง แตะเพื่อคัดลอก"><span class="rl" id="rcl">ห้อง</span><span class="rtiles" id="pcode"></span></button>
+    <span class="grow"></span>
+    <button class="themeBtn" aria-label="เปลี่ยนธีมสี">🎨</button><button id="mute" class="iconBtn" aria-label="เปิดปิดเสียง"></button>
+  </div>
+  <div id="punBanner"><span class="pbl">บทลงโทษ</span><b id="rule"></b></div>
   <div id="stage"><div id="flat" hidden></div></div>
   <div id="last" aria-live="polite"></div>
   <div class="handbox" id="myHand" hidden></div>
   <div id="board"></div>
-  <button class="big" id="roll" hidden>🎲 ทอยลูกเต๋า</button>
-  <p class="sub" id="waitroll" hidden>รอหัวห้องทอยลูกเต๋า…</p>
+  <div class="foot" id="playfoot">
+    <button class="big" id="roll" hidden>🎲 ทอยลูกเต๋า</button>
+    <p class="sub" id="waitroll" hidden>รอหัวห้องทอยลูกเต๋า…</p>
+  </div>
 </div>
 </main>
 <div id="bokeh" aria-hidden="true"></div>

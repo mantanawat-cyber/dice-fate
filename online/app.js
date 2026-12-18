@@ -28,6 +28,12 @@ const CARDS = [
   { name: 'ป้องกัน 2 อึกใหญ่', short: ['2', 'อึกใหญ่'], protect: 2, pun: 'ดื่ม 2 อึกใหญ่' },
   { name: 'ป้องกัน 3 อึกใหญ่', short: ['3', 'อึกใหญ่'], protect: 3, pun: 'ดื่ม 3 อึกใหญ่' },
   { name: 'ป้องกัน 1 อึกเล็ก', short: ['1', 'อึกเล็ก'], protect: 0.5, pun: 'ดื่ม 1 อึกเล็ก' },
+  // การ์ดชวนเพื่อน: ไม่ป้องกันตัวเอง (ยังดื่มตามปกติ) แต่เลือกเพื่อน N คนที่ไม่ได้แพ้มารับโทษเดียวกันด้วย
+  // ใช้ได้เมื่อแพ้แล้วไม่มีการ์ดป้องกันที่ตรงกับบทลงโทษ (ต่อท้ายลิสต์เพื่อไม่ให้ลำดับการ์ดเดิมเปลี่ยน)
+  { name: 'ชวนเพื่อนรับโทษด้วย 1 คน', short: ['+1', 'เพื่อน'], share: 1 },
+  { name: 'ชวนเพื่อนรับโทษด้วย 2 คน', short: ['+2', 'เพื่อน'], share: 2 },
+  // การ์ดส่งโทษ: เลือกเพื่อน 1 คนรับโทษแทน คนแพ้รอดตัว (swap)
+  { name: 'ส่งโทษให้เพื่อน 1 คนรับแทน', short: ['→1', 'เพื่อน'], share: 1, swap: true },
 ];
 // บทลงโทษนี้ใช้การ์ดได้ไหม (ต้องเปิดโหมด + เป็นบทลงโทษที่มีการ์ดคู่)
 const punUsesCards = pun => { pun = String(pun).trim(); return CARD_RULE === 'match' ? CARDS.some(c => c.pun === pun) : pun === 'ดื่มหมด 1 แก้ว'; };
@@ -39,6 +45,7 @@ const cardEligible = r => modeOf(r) === 'instant' && punUsesCards(effPun(r));
 function randCard() { const n = CARDS.length; const a = new Uint8Array(1); do crypto.getRandomValues(a); while (a[0] >= 256 - 256 % n); return a[0] % n; }
 function cardOutcome(c, pun) {
   pun = String(pun).trim();
+  if (c.share) return { share: true };
   if (CARD_RULE === 'match') return c.pun === pun ? { safe: true, text: 'รอดตัว! ไม่ต้องดื่ม' } : { miss: true, text: 'การ์ดไม่ตรงกับบทลงโทษ ดื่มตามปกติ' };
   const left = GLASS - c.protect;
   if (left <= 0) return { safe: true, text: 'รอดตัว! ไม่ต้องดื่ม' };
@@ -58,7 +65,9 @@ function resolveCards(r, L) {
   L.forEach(p => {
     const hand = [...((r.hands || {})[p.uid] || [])];
     const k = hand.findIndex(i => CARDS[i] && CARDS[i].pun === pun);
+    const s = k < 0 && punUsesCards(pun) && Object.keys(r.players || {}).length > L.length ? hand.findIndex(i => CARDS[i] && CARDS[i].share) : -1; // ไม่มีการ์ดป้องกัน → ใช้การ์ดชวนเพื่อน (ถ้ามีเพื่อนที่ไม่ได้แพ้)
     if (k >= 0) { used[p.uid] = hand[k]; hand.splice(k, 1); }
+    else if (s >= 0) { used[p.uid] = hand[s]; hand.splice(s, 1); }
     else if (pun === DRAW_PUN) { const c = randCard(); draws[p.uid] = c; hand.push(c); }
     else return;
     out[`hands/${p.uid}`] = hand.length ? hand : null;
@@ -67,16 +76,24 @@ function resolveCards(r, L) {
   if (Object.keys(used).length) out.used = used;
   return out;
 }
+// ผลการ์ดชวนเพื่อน: เพื่อนที่เลือกได้ = ผู้เล่นที่ไม่ได้แพ้
+function shareOut(p, c, L) {
+  const elig = Rules.list(vroom()).filter(x => !L.some(l => l.uid === x.uid)), need = Math.min(c.share, elig.length);
+  const chosen = (p.shareWith || []).filter(u => elig.some(x => x.uid === u));
+  if (!need) return { miss: true, text: 'ไม่มีเพื่อนให้เลือก ดื่มตามปกติ' };
+  if (chosen.length) return { share: true, done: true, chosen, safe: !!c.swap, text: (c.swap ? 'รอดตัว! ส่งโทษให้เพื่อนรับแทน: ' : 'ดื่มตามปกติ + ชวนเพื่อนรับโทษด้วย: ') + chosen.map(u => u === uid ? 'คุณ 👈' : room.players[u].name).join(', ') };
+  return { share: true, pending: true, need, elig, text: p.uid === uid ? (c.swap ? 'เลือกเพื่อน 1 คนมารับโทษแทนคุณ' : `เลือกเพื่อน ${need} คนมารับโทษด้วย`) : `${p.name} กำลังเลือกเพื่อน…` };
+}
 // แถวการ์ดที่จะแสดงในหน้าผลแพ้
 function cardRows(L) {
   const mode = modeOf(room), ds = room.draws || {}, us = room.used || {};
-  if (mode === 'instant') return punUsesCards(effPun(room)) ? L.filter(p => CARDS[ds[p.uid]]).map(p => ({ p, c: CARDS[ds[p.uid]], o: cardOutcome(CARDS[ds[p.uid]], effPun(room)), label: '', wait: 'กำลังจั่วการ์ด…' })) : [];
-  if (mode === 'hand') return L.flatMap(p => CARDS[us[p.uid]] ? [{ p, c: CARDS[us[p.uid]], o: { safe: true, text: 'รอดตัว! ไม่ต้องดื่ม' }, label: 'ใช้การ์ด ', wait: 'กำลังใช้การ์ด…' }]
+  if (mode === 'instant') return punUsesCards(effPun(room)) ? L.filter(p => CARDS[ds[p.uid]]).map(p => ({ p, c: CARDS[ds[p.uid]], o: CARDS[ds[p.uid]].share ? shareOut(p, CARDS[ds[p.uid]], L) : cardOutcome(CARDS[ds[p.uid]], effPun(room)), label: '', wait: 'กำลังจั่วการ์ด…' })) : [];
+  if (mode === 'hand') return L.flatMap(p => CARDS[us[p.uid]] ? [{ p, c: CARDS[us[p.uid]], o: CARDS[us[p.uid]].share ? shareOut(p, CARDS[us[p.uid]], L) : { safe: true, text: 'รอดตัว! ไม่ต้องดื่ม' }, label: 'ใช้การ์ด ', wait: 'กำลังใช้การ์ด…' }]
     : CARDS[ds[p.uid]] ? [{ p, c: CARDS[ds[p.uid]], o: { keep: true, text: 'เก็บไว้ใช้รอบหน้า (รอบนี้ดื่มตามปกติ)' }, label: 'ได้การ์ด ', wait: 'กำลังจั่วการ์ด…' }] : []);
   return [];
 }
 const handOf = u => ((room && room.hands) || {})[u] || [];
-let cardsOpen = false, cardTimer = null, spinTimer = null, spinDone = false;
+let shSel = [], cardsOpen = false, cardTimer = null, spinTimer = null, spinDone = false;
 
 /* ---------- ฉากหลังโบเก้ ---------- */
 function makeBokeh() {
@@ -119,7 +136,7 @@ function openThemes() {
 
 /* ---------- กติกา (ฟังก์ชันล้วน) ---------- */
 const Rules = {
-  list: room => Object.entries(room.players || {}).map(([uid, p]) => ({ uid, name: p.name, picks: p.picks || [], joinedAt: p.joinedAt || 0, seen: p.seen || 0 }))
+  list: room => Object.entries(room.players || {}).map(([uid, p]) => ({ uid, name: p.name, picks: p.picks || [], joinedAt: p.joinedAt || 0, seen: p.seen || 0, shareWith: p.shareWith || [] }))
     .sort((a, b) => a.joinedAt - b.joinedAt || a.uid.localeCompare(b.uid)),
   rolls: room => room.rolls || [],
   ready: (p, n) => p.picks.length === n,
@@ -305,7 +322,8 @@ function addFriend(e) {
   const id = 'lp_' + Math.random().toString(36).slice(2, 8);
   db.ref(`rooms/${code}/players/${id}`).set({ name: m, picks: [], joinedAt: Date.now(), seen: db.TS });
 }
-function startGame() { hostUpdate({ phase: 'play', rolls: null, draws: null, used: null, drawnPun: null }); }
+const shareClear = () => { shSel = []; return Object.fromEntries(Object.entries(room.players || {}).filter(([, p]) => (p.shareWith || []).length).map(([u]) => [`players/${u}/shareWith`, null])); };
+function startGame() { hostUpdate({ phase: 'play', rolls: null, draws: null, used: null, drawnPun: null, ...shareClear() }); }
 async function roll() {
   if (rolling || animating || !isHost() || Rules.losers(vroom()).length) return;
   rolling = true; $('roll').disabled = true;
@@ -333,8 +351,8 @@ function stageTap() {
   }
   roll();
 }
-const again = () => hostUpdate({ rolls: null, draws: null, used: null, drawnPun: null }); // การ์ดในมือ (hands) เก็บไว้ต่อ
-const editSetup = () => hostUpdate({ phase: 'lobby', rolls: null, draws: null, used: null, drawnPun: null });
+const again = () => hostUpdate({ rolls: null, draws: null, used: null, drawnPun: null, ...shareClear() }); // การ์ดในมือ (hands) เก็บไว้ต่อ
+const editSetup = () => hostUpdate({ phase: 'lobby', rolls: null, draws: null, used: null, drawnPun: null, ...shareClear() });
 
 /* ---------- วาดหน้าจอ ---------- */
 function render() {
@@ -447,7 +465,7 @@ function renderSetup() {
   if (document.activeElement !== $('pun')) $('pun').value = PRE.includes(draft.pun) ? '' : draft.pun;
   const cm = modeOf(draft); $('cardOff').className = cm === 'off' ? 'on' : ''; $('cardOn').className = cm === 'instant' ? 'on' : ''; $('cardHand').className = cm === 'hand' ? 'on' : '';
   const okPun = rnd || punUsesCards(draft.pun);
-  const HINT = { off: 'ไม่ใช้การ์ด', instant: 'คนแพ้จั่วการ์ด 1 ใบทันที ตรงกับบทลงโทษ = รอดตัว ไม่ตรง = ดื่มตามปกติ', hand: 'โดน "ดื่มหมด 1 แก้ว" ได้จั่วการ์ดเก็บไว้ ใช้อัตโนมัติตั้งแต่รอบถัดไปเมื่อแพ้และการ์ดตรงกับบทลงโทษ การ์ดอยู่จนออกจากห้อง' };
+  const HINT = { off: 'ไม่ใช้การ์ด', instant: 'คนแพ้จั่วการ์ด 1 ใบทันที ตรงกับบทลงโทษ = รอดตัว ไม่ตรง = ดื่มตามปกติ หรือได้การ์ดชวนเพื่อนรับโทษด้วย', hand: 'โดน "ดื่มหมด 1 แก้ว" ได้จั่วการ์ดเก็บไว้ ใช้อัตโนมัติตั้งแต่รอบถัดไปเมื่อแพ้ (การ์ดป้องกันที่ตรงกับบทลงโทษก่อน ถ้าไม่มีใช้การ์ดชวนเพื่อน) การ์ดอยู่จนออกจากห้อง' };
   $('cardHint').textContent = cm !== 'off' && !okPun ? '⚠️ บทลงโทษที่พิมพ์เองไม่ใช้การ์ด (ใช้ได้เฉพาะปุ่มสำเร็จรูป)' : HINT[cm];
   $('cardHint').style.color = cm !== 'off' && !okPun ? 'var(--hot)' : '';
   $('counts').replaceChildren(...[1, 2, 3].map(k => { const b = el('button', draft.n === k ? 'on' : '', k); b.append(el('small', '', 'ตัวเลข')); b.onclick = () => { draft.n = k; renderSetup(); }; return b; }));
@@ -493,10 +511,18 @@ function renderCards(L) {
   if (!rows.length) { box.hidden = true; box.replaceChildren(); lead.textContent = 'โดนแล้ว!'; return; }
   box.hidden = false; $('result').querySelector('.card').classList.toggle('multi', rows.length > 1); // หลายคน: ย่อให้พอดีจอ
   box.replaceChildren(...rows.map(({ p, c, o, label, wait }) => {
-    const row = el('div', 'crow' + (cardsOpen ? ' open' : '') + (o.safe ? ' safe' : '') + (o.miss ? ' miss' : '') + (o.keep ? ' keep' : ''));
+    const row = el('div', 'crow' + (cardsOpen ? ' open' : '') + (o.safe ? ' safe' : '') + (o.miss ? ' miss' : '') + (o.keep ? ' keep' : '') + (o.share ? ' share' : ''));
     const fc = el('div', 'fc'), fci = el('div', 'fci'), back = el('div', 'face back', '🃏'), front = el('div', 'face front'); front.append(el('b', '', c.short[0]), el('small', '', c.short[1]));
     fci.append(back, front); fc.append(fci);
     const ci = el('div', 'ci'); ci.append(el('b', '', p.name), el('span', 'cn', cardsOpen ? label + c.name : wait), el('span', 'co', o.text));
+    if (o.pending && p.uid === uid) { // คนแพ้เลือกเพื่อนที่จะมารับโทษด้วย
+      const pk = el('div', 'shpick'), ok = el('button', 'shok', 'ยืนยัน');
+      o.elig.forEach(x => { const on = shSel.includes(x.uid), b = el('button', 'shb' + (on ? ' on' : ''), x.name); b.type = 'button';
+        b.onclick = () => { shSel = on ? shSel.filter(u => u !== x.uid) : [...shSel, x.uid].slice(-o.need); renderCards(L); }; pk.append(b); });
+      ok.type = 'button'; ok.disabled = shSel.length !== o.need;
+      ok.onclick = () => { ok.disabled = true; db.ref(`rooms/${code}/players/${uid}/shareWith`).set(shSel); };
+      pk.append(ok); ci.append(pk);
+    }
     row.append(fc, ci); return row;
   }));
   const allSafe = rows.filter(r => r.o.safe).length === L.length;
@@ -518,12 +544,24 @@ function spinPun() {
     $('what').textContent = pool[i++ % pool.length]; Fx.tone(500 + (i % 5) * 60, .04, 'square', .05);
   }, 90);
 }
+// หัวห้องเลือกเพื่อนแทนให้อัตโนมัติ: บอท / เหลือเพื่อนพอดีจำนวนที่ต้องเลือก / คนแพ้ไม่เลือกภายใน 15 วินาที
+function hostShares(force) {
+  if (!isHost() || !room) return;
+  const L = Rules.losers(vroom()), patch = {};
+  cardRows(L).forEach(({ p, o }) => {
+    if (!o.pending || !(force || isBot(p) || o.elig.length === o.need)) return;
+    const pool = o.elig.map(x => x.uid), pick = [];
+    while (pick.length < o.need) pick.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
+    patch[`players/${p.uid}/shareWith`] = pick;
+  });
+  if (Object.keys(patch).length) hostUpdate(patch);
+}
 function scheduleReveal() {
   if (cardsOpen || cardTimer || $('cardBox').hidden) return;
   if (isRand(room) && !spinDone) return; // รอให้บทลงโทษหยุดสุ่มก่อน
   cardTimer = setTimeout(() => {
     cardTimer = null; cardsOpen = true; if (!room) return;
-    const L = Rules.losers(vroom()); renderCards(L);
+    const L = Rules.losers(vroom()); renderCards(L); hostShares(false); setTimeout(() => hostShares(true), 15000);
     cardRows(L).some(r => r.o.safe) ? [660, 880, 1175].forEach((f, i) => Fx.tone(f, .25, 'sine', .18, i * .1)) : Fx.tone(520, .2, 'triangle', .15);
   }, 1100);
 }
@@ -533,9 +571,9 @@ function renderHand() {
   boxes.forEach(box => {
     box.hidden = !hand.length; if (!hand.length) return box.replaceChildren();
     const count = {}; hand.forEach(i => { count[i] = (count[i] || 0) + 1; });
-    const rnd = isRand(room), fitNow = i => !rnd && CARDS[i].pun === effPun(room);
+    const rnd = isRand(room), fitNow = i => !rnd && (CARDS[i].share ? punUsesCards(effPun(room)) : CARDS[i].pun === effPun(room));
     box.replaceChildren(el('span', 'hl', 'การ์ดของคุณ · แตะดู'), ...Object.keys(count).map(Number).map(i => {
-      const b = el('button', 'hchip ' + (rnd ? '' : fitNow(i) ? 'fit' : 'dim'), '🛡️ ' + CARDS[i].short.join(' ') + (count[i] > 1 ? ` ×${count[i]}` : ''));
+      const b = el('button', 'hchip ' + (rnd ? '' : fitNow(i) ? 'fit' : 'dim'), (CARDS[i].share ? '👥 ' : '🛡️ ') + CARDS[i].short.join(' ') + (count[i] > 1 ? ` ×${count[i]}` : ''));
       b.type = 'button'; b.onclick = () => openCardInfo(i); return b;
     }));
   });
@@ -544,8 +582,9 @@ function openCardInfo(i) {
   const c = CARDS[i], n = handOf(uid).filter(x => x === i).length, fit = !isRand(room) && c.pun === effPun(room);
   $('csBadge').replaceChildren(el('b', '', c.short[0]), el('small', '', c.short[1]));
   $('csName').textContent = c.name; $('csCount').textContent = `คุณมี ${n} ใบ`;
-  $('csUse').textContent = `ใช้ป้องกันเมื่อโดนบทลงโทษ “${c.pun}”`;
+  $('csUse').textContent = c.swap ? 'ใช้ตอนแพ้แล้วไม่มีการ์ดป้องกันที่ตรงกับบทลงโทษ — เลือกเพื่อน 1 คนที่ไม่ได้แพ้ ให้รับโทษแทนคุณ (คุณรอดตัว)' : c.share ? `ใช้ตอนแพ้แล้วไม่มีการ์ดป้องกันที่ตรงกับบทลงโทษ — เลือกเพื่อน ${c.share} คนที่ไม่ได้แพ้ มารับโทษเดียวกันกับคุณด้วย (คุณยังดื่มตามปกติ)` : `ใช้ป้องกันเมื่อโดนบทลงโทษ “${c.pun}”`;
   const st = $('csState'); st.classList.toggle('ok', fit);
+  if (c.share) { const okNow = isRand(room) || punUsesCards(room.pun); st.classList.toggle('ok', okNow && !isRand(room)); st.textContent = okNow ? '✅ ใช้ได้อัตโนมัติเมื่อแพ้โดยไม่มีการ์ดป้องกันที่ตรง (และมีเพื่อนที่ไม่ได้แพ้)' : '⏳ บทลงโทษที่พิมพ์เองไม่ใช้การ์ด'; $('cardSheet').hidden = false; return; }
   st.textContent = isRand(room) ? `🎲 ห้องนี้สุ่มบทลงโทษทุกครั้งที่แพ้ — ถ้าสุ่มได้ “${c.pun}” การ์ดจะป้องกันให้อัตโนมัติ` : fit ? '✅ ใช้ได้กับบทลงโทษของห้องตอนนี้ — ถ้าแพ้รอบหน้า จะรอดตัว' : `⏳ ยังใช้ไม่ได้ บทลงโทษของห้องตอนนี้คือ “${room.pun}” (เก็บไว้จนกว่าจะโดน “${c.pun}”)`;
   $('cardSheet').hidden = false;
 }

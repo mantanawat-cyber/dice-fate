@@ -121,7 +121,7 @@ input:focus{border-color:var(--gold)}
 #punBanner{margin:8px 0 2px;padding:6px 14px 8px;border-radius:16px;background:var(--pill);border:2px solid var(--gold);text-align:center;box-shadow:0 0 16px color-mix(in srgb,var(--gold) 30%,transparent)}
 #punBanner .pbl{display:block;font-size:12px;letter-spacing:.04em;color:var(--dim);font-weight:600}
 #rule{display:block;font-size:clamp(20px,6vw,26px);line-height:1.2;font-weight:800;color:var(--gold);overflow-wrap:anywhere}
-#punBanner.drawn{animation:flick .35s}
+#punBanner.hlb #rule{font-size:clamp(14px,4.3vw,18px)}#punBanner.drawn{animation:flick .35s}
 #playfoot{padding-top:6px}#playfoot .big{margin-top:6px}
 #v-play:not([hidden]){display:flex;flex-direction:column;min-height:calc(var(--vh,1vh)*100 - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 #stage{position:relative;flex:1;min-height:180px;margin:4px -16px} /* ลูกเต๋าขยายเต็มพื้นที่ที่เหลือ */
@@ -163,6 +163,17 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 @keyframes flick{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
 #presets button.flick{animation:flick .18s}
 #what.spin{opacity:.85;font-style:italic}
+/* โหมดไฮโล */
+#hlPick{margin:0 0 8px;text-align:center}#hlT{font-weight:700;margin-bottom:6px;font-size:15px}
+#hlNums{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#hlNums button{height:52px;padding:0;border-radius:14px;font-size:24px;font-weight:800;background:var(--tilebtn);box-shadow:0 4px 0 var(--tilebtnsh)}
+#hlNums button.on{background:linear-gradient(var(--g1),var(--g2));border-color:var(--gborder);color:var(--gink);box-shadow:0 4px 0 var(--gsh)}
+.hlst{font-size:14px;font-weight:600;color:var(--dim);margin-top:4px}.hlst.ok{color:var(--ok)}
+#result.hl .pbox,#result.hl #cardBox{display:none}#result:not(.hl) #hlRes{display:none}
+#hlRes{display:flex;flex-direction:column;gap:6px;text-align:left}
+.hrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px}
+.hrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.hrow .balls{margin:0}
+.hrow .vd{font-size:14px;font-weight:700;white-space:nowrap}.hrow.h0 .vd{color:var(--ok)}.hrow.h1 .vd{color:var(--gold)}.hrow.h2 .vd{color:var(--hot)}.hrow.me{border-color:var(--gold)}
 /* โหมดการ์ด */
 .cnt3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cnt3 button{padding:7px 4px;font-size:15px}
 /* การ์ดในมือ (โหมดสะสม): ป้ายแตะดูรายละเอียดได้ เขียว = ใช้ได้กับบทลงโทษตอนนี้ เทา = ยังใช้ไม่ได้ */
@@ -238,14 +249,18 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 <div class="screen" id="v-setup" hidden>
   <div class="top"><button class="back" id="b-setup" aria-label="ย้อนกลับ">←</button><h2 id="setupTitle">ตั้งกติกา</h2></div>
   <div class="panel" id="setName"><h3>ชื่อของคุณ</h3><input id="nameC" maxlength="20" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off"></div>
-  <div class="panel">
+  <div class="panel" id="modePanel">
+    <h3>รูปแบบเกม</h3><div class="cnt2" id="gmTog"><button id="gmClassic">🎯 เลขออกครบก่อน</button><button id="gmHilo">🥣 ไฮโล 2 ลูกเต๋า</button></div>
+    <p class="hint" id="gmHint">เลือกเลขไว้ก่อน เลขของใครออกครบก่อน คนนั้นโดน</p>
+  </div>
+  <div class="panel" id="punPanel">
     <h3 class="h3row">บทลงโทษ<button id="rollPun" class="dice" type="button">🎲 สุ่มให้</button></h3>
     <div class="cnt2" id="punMode"><button id="pmFixed">เลือกอันเดียว</button><button id="pmRand">🎲 สุ่มทุกครั้งที่แพ้</button></div>
     <div class="row" id="presets" style="margin-top:8px"></div>
     <p class="hint" id="poolHint" hidden></p>
     <p id="punWrap" style="margin:10px 0 0"><input id="pun" maxlength="120" placeholder="พิมพ์บทลงโทษของคุณ" aria-label="บทลงโทษ"></p>
   </div>
-  <div class="panel">
+  <div class="panel" id="cntPanel">
     <h3>เล่นคนละกี่ตัวเลข <small style="font-weight:400;color:var(--dim);font-size:13px">ยิ่งเลือกมาก ยิ่งลุ้นนาน</small></h3>
     <div class="cnt" id="counts"></div>
   </div>
@@ -314,6 +329,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div id="punBanner"><span class="pbl">บทลงโทษ</span><b id="rule"></b></div>
   <div id="stage"><div id="flat" hidden></div></div>
   <div id="last" aria-live="polite"></div>
+  <div id="hlPick" hidden><div id="hlT"></div><div id="hlNums"></div></div>
   <div class="handbox" id="myHand" hidden></div>
   <div id="board"></div>
   <div class="foot" id="playfoot">
@@ -332,6 +348,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <strong id="who"></strong>
   <div class="pbox"><span>บทลงโทษ</span><b id="what"></b></div>
   <div id="cardBox" hidden></div>
+  <div id="hlRes"></div>
   <div class="btns" id="hostbtns" hidden><button class="big" id="again">เล่นอีกรอบ</button><button class="big ghost" id="edit">แก้บทลงโทษ / เลข</button></div>
   <p class="sub" id="guestwait" hidden>รอหัวห้องเริ่มรอบใหม่…</p>
 </div></div>

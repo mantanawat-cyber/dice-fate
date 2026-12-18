@@ -179,6 +179,32 @@ const Fx = (() => {
     };
     hlRaf = requestAnimationFrame(step);
   }
+  // โหมดปกติ: ลูกเต๋าลูกเดียวทอยใต้ฝาครอบ — ฝาหล่นปิด เขย่า (ลุ้นนานขึ้นถ้ามีคนใกล้แพ้) แล้วยกฝาเผยแต้ม v
+  function throwCup(v, tense, done) {
+    if (!ensureHilo()) return throwDie(v, tense, done);
+    cancelAnimationFrame(hlRaf); die2.visible = false; die.visible = true; shadow.visible = false; ring.material.opacity = 0;
+    die.position.set(0, .7, 0); faceUp(die, d6()); zoom = 0;
+    cup.visible = true; cup.scale.setScalar(1); cup.rotation.set(0, 0, 0); cup.position.set(0, 3.2, 0);
+    const D = calm ? 1 : 380, S = calm ? 150 : tense ? 2600 : 1300, L = calm ? 120 : 650; let t0, tick = 0, landed = false, lifted = false;
+    const step = now => {
+      t0 = t0 || now; const el = now - t0;
+      if (el < D) { const k = el / D; cup.position.y = 3.2 * (1 - k * k); }
+      else if (el < D + S) {
+        if (!landed) { landed = true; tone(150, .14, 'triangle', .4, 0, 70); buzz(25); }
+        const e = el - D, k = e / S, amp = .3 * (1 - k * .3) * (tense ? 1 + k * .5 : 1);
+        cup.position.set(Math.sin(e / 38) * amp, Math.abs(Math.sin(e / 55)) * .22, Math.cos(e / 44) * amp * .8); cup.rotation.z = Math.sin(e / 31) * .06;
+        const beat = Math.floor(e / (tense ? 70 : 90)); if (beat > tick) { tick = beat; tone((tense ? 260 : 300) + (beat % 3) * 90 + (tense ? k * 300 : 0), .05, 'square', .06); buzz(8); }
+        zoom = calm ? 0 : tense ? Math.pow(k, 2) * .8 : 0;
+      } else {
+        if (!lifted) { lifted = true; cup.position.set(0, 0, 0); faceUp(die, v); tone(300, .25, 'sawtooth', .08, 0, 900); }
+        const k = Math.min(1, (el - D - S) / L), e = 1 - Math.pow(1 - k, 3);
+        cup.position.set(e * 1.2, e * 3.4, -e * .6); cup.rotation.set(0, 0, -e * .9); cup.scale.setScalar(1 - e * .25);
+        if (k >= 1) { cup.visible = false; shadow.visible = true; shadow.position.set(0, .01, 0); tone(880, .25, 'sine', .2); tone(1320, .35, 'sine', .15, .08); flash(); burst(tense ? 1.6 : 1, 0, 0); shakeAmp = calm ? 0 : tense ? .32 : .13; settle(); return done(); }
+      }
+      draw(); hlRaf = requestAnimationFrame(step);
+    };
+    hlRaf = requestAnimationFrame(step);
+  }
   // แสดงผลที่เปิดฝาแล้วทันที (เข้าห้องกลางรอบ / รีเฟรช)
   function hiloShow(a, b) {
     if (!ensureHilo()) { if (flatEl) { flatEl.hidden = false; flatEl.textContent = a + ' · ' + b; } return; }
@@ -215,5 +241,5 @@ const Fx = (() => {
   function heartbeat() { for (let i = 0; i < 5; i++) { tone(70, .15, 'sine', .5, i * .75); tone(60, .15, 'sine', .4, i * .75 + .18); } }
   function loseSting() { buzz([200, 80, 300]); [523, 415, 330, 262].forEach((f, i) => tone(f, .35, 'sawtooth', .12, i * .17)); }
 
-  return { tone, buzz, setTheme, init3d, show, throwDie, hiloReady, hiloReveal, hiloShow, confetti, heartbeat, loseSting, setMuted, get muted() { return muted; }, get calm() { return calm; }, redraw: draw };
+  return { tone, buzz, setTheme, init3d, show, throwDie, throwCup, hiloReady, hiloReveal, hiloShow, confetti, heartbeat, loseSting, setMuted, get muted() { return muted; }, get calm() { return calm; }, redraw: draw };
 })();

@@ -136,6 +136,18 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 #board{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;max-height:calc(var(--vh,1vh)*26);overflow:auto}.pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pl.near{border-color:var(--hot);animation:glow 1s infinite alternate}.pl.me{border-color:var(--gold)}
 @keyframes glow{to{box-shadow:0 0 18px var(--hot)}}
+/* หน้าลูกเต๋าแทนวงกลม (สีตามธีม) */
+:root{--dA:#fffdf6;--dB:#f1dfc0;--dP:#2a1244;--dO:#e01d55}
+html[data-theme="bar"]{--dA:#fff3d6;--dB:#e8c98a;--dP:#4a2a12;--dO:#d9480f}
+html[data-theme="casino"]{--dA:#ee4552;--dB:#a4101c;--dP:#ffffff;--dO:#ffffff}
+html[data-theme="neon"]{--dA:#1b1158;--dB:#0a0630;--dP:#3df5ff;--dO:#ff2e97}
+html[data-theme="beach"]{--dA:#ffffff;--dB:#bfeff5;--dP:#0a4a6a;--dO:#ff6b3d}
+.dface{display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:30px;height:30px;padding:4px;border-radius:8px;flex:none;background:linear-gradient(135deg,var(--dA),var(--dB));border:2px solid rgba(0,0,0,.25);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.dface i{place-self:center;width:78%;height:78%;border-radius:50%}.dface i.p{background:var(--dP)}.dface i.o{background:var(--dO)}
+.dface.lg{width:46px;height:46px;padding:6px;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.dface.sel{border-color:var(--gborder);box-shadow:0 0 0 2px var(--gborder),0 2px 0 rgba(0,0,0,.3)}
+.dface.off{opacity:.5;filter:saturate(.6)}
+.dface.hit{border-color:var(--gborder);box-shadow:0 0 0 2px var(--gborder),0 0 12px var(--gold);animation:pop .4s}
 .balls{display:flex;gap:6px;margin-top:4px}
 .ball{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ball);border:2px solid var(--line);color:var(--dim);font-weight:800}
 .ball.hit{background:radial-gradient(circle at 35% 30%,var(--gborder),var(--g2));border-color:var(--gborder);color:var(--gink);animation:pop .4s}@keyframes pop{50%{transform:scale(1.35)}}
@@ -164,6 +176,7 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 #presets button.flick{animation:flick .18s}
 #what.spin{opacity:.85;font-style:italic}
 /* โหมดไฮโล */
+#hsNums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}#hsNums button{height:64px;font-size:30px;font-weight:800;border-radius:16px;background:var(--tilebtn);box-shadow:0 4px 0 var(--tilebtnsh)}#hsNums button.on{background:linear-gradient(var(--g1),var(--g2));border-color:var(--gborder);color:var(--gink);box-shadow:0 4px 0 var(--gsh)}#hlSheet .big{margin-top:8px}.pl.hltap{cursor:pointer}
 #hlPick{margin:0 0 8px;text-align:center}#hlT{font-weight:700;margin-bottom:6px;font-size:15px}
 #hlNums{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 #hlNums button{height:52px;padding:0;border-radius:14px;font-size:24px;font-weight:800;background:var(--tilebtn);box-shadow:0 4px 0 var(--tilebtnsh)}
@@ -206,7 +219,7 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 .crow:not(.open) .co{visibility:hidden}.crow.safe .co{color:var(--ok)}.crow.miss .co{color:var(--ink);font-weight:400;font-size:15px}
 /* ปุ่ม/แผ่นเลือกธีม */
 .themeBtn,.iconBtn{width:40px;height:40px;padding:0;border-radius:14px;font-size:19px;display:grid;place-items:center;flex:none}
-#themeSheet,#cardSheet{position:fixed;inset:0;z-index:7;display:grid;align-items:end;justify-items:center;padding:12px;background:var(--scrim)}
+#themeSheet,#cardSheet,#hlSheet{position:fixed;inset:0;z-index:7;display:grid;align-items:end;justify-items:center;padding:12px;background:var(--scrim)}
 .sheet{width:min(100%,420px);max-height:100%;overflow:auto;background:linear-gradient(var(--res1),var(--res2));border:2px solid var(--gold);border-radius:24px;padding:14px;color:var(--ink)}
 .sheet h3{margin:0 0 4px;font-size:18px}
 .th{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:9px 12px;border-radius:16px;text-align:left;font-weight:600}
@@ -253,6 +266,10 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
     <h3>รูปแบบเกม</h3><div class="cnt2" id="gmTog"><button id="gmClassic">🎯 เลขออกครบก่อน</button><button id="gmHilo">🥣 ไฮโล 2 ลูกเต๋า</button></div>
     <p class="hint" id="gmHint">เลือกเลขไว้ก่อน เลขของใครออกครบก่อน คนนั้นโดน</p>
   </div>
+  <div class="panel" id="hlSetPanel" hidden>
+    <h3>บทลงโทษ</h3><div class="cnt2" id="hsTog"><button id="hsGlass">🥃 ครึ่งแก้ว / หมดแก้ว</button><button id="hsSip">🍻 1 อึก / 2 อึก</button></div>
+    <p class="hint">ตรง 1 ลูก = ข้อแรก · ตรง 2 ลูก = ข้อหลัง</p>
+  </div>
   <div class="panel" id="punPanel">
     <h3 class="h3row">บทลงโทษ<button id="rollPun" class="dice" type="button">🎲 สุ่มให้</button></h3>
     <div class="cnt2" id="punMode"><button id="pmFixed">เลือกอันเดียว</button><button id="pmRand">🎲 สุ่มทุกครั้งที่แพ้</button></div>
@@ -263,6 +280,10 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="panel" id="cntPanel">
     <h3>เล่นคนละกี่ตัวเลข <small style="font-weight:400;color:var(--dim);font-size:13px">ยิ่งเลือกมาก ยิ่งลุ้นนาน</small></h3>
     <div class="cnt" id="counts"></div>
+  </div>
+  <div class="panel" id="coverPanel">
+    <h3>ฝาครอบลูกเต๋า</h3><div class="cnt2" id="cvTog"><button id="cvOn">🥣 มีฝา</button><button id="cvOff">🎲 ไม่มีฝา</button></div>
+    <p class="hint">มีฝา: เขย่าใต้ฝาแล้วเปิดเผยแต้ม · ไม่มีฝา: ลูกเต๋ากลิ้งให้เห็นตลอด</p>
   </div>
   <div class="panel" id="cardPanel">
     <h3>🃏 โหมดการ์ด</h3><div class="cnt3" id="cardTog"><button id="cardOff">ปิด</button><button id="cardOn">จั่วใช้ทันที</button><button id="cardHand">สะสมการ์ด</button></div>
@@ -340,6 +361,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 </main>
 <div id="bokeh" aria-hidden="true"></div>
 <div id="themeSheet" hidden role="dialog" aria-label="เลือกธีมสี"><div class="sheet"><h3>🎨 เลือกธีม</h3><div id="themeList"></div><button class="big ghost" id="themeClose">ปิด</button></div></div>
+<div id="hlSheet" hidden role="dialog" aria-label="เลือกเลขลับ"><div class="sheet"><h3 id="hsT"></h3><p class="cs-line">ส่งเครื่องให้คนนี้ แล้วให้เพื่อนคนอื่นไม่ต้องมอง เลือก 2 เลขแล้วกดยืนยัน เลขจะถูกซ่อน</p><div id="hsNums"></div><button class="big" id="hsOk" disabled>ยืนยัน (ซ่อนเลข)</button><button class="big ghost" id="hsCancel">ยกเลิก</button></div></div>
 <div id="cardSheet" hidden role="dialog" aria-label="รายละเอียดการ์ด"><div class="sheet"><div class="cs-top"><div class="badge" id="csBadge"></div><div><h3 id="csName"></h3><div class="sub2" id="csCount"></div></div></div><p class="cs-line" id="csUse"></p><p class="cs-line">วิธีใช้: <b>ระบบใช้ให้อัตโนมัติ</b>เมื่อคุณแพ้และการ์ดตรงกับบทลงโทษ ไม่ต้องกดเอง ใช้แล้วการ์ดใบนั้นหมดมือ</p><p class="cs-line cs-state" id="csState"></p><button class="big ghost" id="csClose">ปิด</button></div></div>
 <div id="vig"></div>
 <div id="result" hidden role="dialog" aria-label="ผลรอบนี้"><div class="card">

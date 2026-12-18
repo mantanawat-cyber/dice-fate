@@ -148,7 +148,13 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 @keyframes bk{0%{transform:translateY(40px) scale(.7);opacity:0}30%{opacity:.4}70%{opacity:.28}100%{transform:translateY(-90px) scale(1.2);opacity:0}}
 #stage{cursor:pointer}
 /* โหมดการ์ด */
-.cardhd{display:flex;align-items:center;justify-content:space-between;gap:10px}.cardhd h3{margin:0!important}#cardTog{flex-wrap:nowrap}#cardTog button{padding:5px 16px;font-size:15px}#cardHint{font-size:13px;margin-top:6px}
+.cnt3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cnt3 button{padding:7px 4px;font-size:15px}
+#myHand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:-2px 0 8px;font-size:13px}
+#myHand .hl{color:var(--dim)}
+.hchip{padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--pill);color:var(--ink);font-weight:600;white-space:nowrap}
+.hchip.fit{border-color:var(--ok);color:var(--ok)}
+.crow.keep .co{color:var(--gold);font-size:15px}
+#cardHint{font-size:13px;margin-top:6px}
 #cardBox{display:grid;gap:8px}
 .crow{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px}
 .fc{flex:none;width:50px;height:68px;perspective:500px}
@@ -219,7 +225,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
     <div class="cnt" id="counts"></div>
   </div>
   <div class="panel">
-    <div class="cardhd"><h3>🃏 โหมดการ์ด</h3><div class="row" id="cardTog"><button id="cardOff">ปิด</button><button id="cardOn">เปิด</button></div></div>
+    <h3>🃏 โหมดการ์ด</h3><div class="cnt3" id="cardTog"><button id="cardOff">ปิด</button><button id="cardOn">จั่วใช้ทันที</button><button id="cardHand">สะสมการ์ด</button></div>
     <p class="hint" id="cardHint"></p>
   </div>
   <div class="foot"><button class="big" id="saveSetup">สร้างห้อง</button></div>
@@ -239,7 +245,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="top"><button class="back" id="b-lobby" aria-label="ออกจากห้อง">←</button><h2>ห้องของคุณ</h2><button class="themeBtn" style="margin-left:auto" aria-label="เปลี่ยนธีมสี">🎨</button></div>
   <p class="sub">บอกรหัสนี้ให้เพื่อน</p>
   <div class="tiles" id="codeTiles"></div>
-  <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><span class="dim" id="ln"></span><br><span class="dim" id="lcard" hidden style="color:var(--gold)">🃏 โหมดการ์ดเปิดอยู่</span><br><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
+  <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><span class="dim" id="ln"></span><br><span class="dim" id="lcard" hidden style="color:var(--gold)"></span><br><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
   <h3 style="margin:12px 0 0;font-size:17px" id="lcount"></h3>
   <div id="plist"></div>
   <div class="foot">
@@ -276,6 +282,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="sub">รหัสห้อง <b id="pcode"></b></div>
   <div id="stage"><div id="flat" hidden></div></div>
   <div id="last" aria-live="polite"></div>
+  <div id="myHand" hidden></div>
   <div id="board"></div>
   <button class="big" id="roll" hidden>🎲 ทอยลูกเต๋า</button>
   <p class="sub" id="waitroll" hidden>รอหัวห้องทอยลูกเต๋า…</p>

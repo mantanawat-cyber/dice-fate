@@ -5,7 +5,7 @@
 
 // เวลา (มิลลิวินาที): ส่งสัญญาณทุก hb, ถือว่าหลุดเมื่อเงียบเกิน stale (ต้องมากกว่า 20 วินาทีที่กฎ Firebase กำหนด)
 const T = Object.assign({ hb: 8000, stale: 30000, tick: 3000 }, window.DICE_TIMING || {});
-const PRE = ['ดื่มหมด 1 แก้ว', 'ดื่มครึ่งแก้ว', 'ดื่ม 1 อึกโตๆ', 'ดื่ม 2 อึกโตๆ', 'ดื่ม 3 อึกโตๆ', 'ดื่ม 1 อึกเล็ก'];
+const PRE = ['ดื่มหมด 1 แก้ว', 'ดื่มครึ่งแก้ว', 'ดื่ม 1 อึกใหญ่', 'ดื่ม 2 อึกใหญ่', 'ดื่ม 3 อึกใหญ่', 'ดื่ม 1 อึกเล็ก'];
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 
@@ -15,18 +15,22 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
    CARD_RULE = 'reduce' : (เก็บไว้เผื่ออนาคต) การ์ดหักปริมาณออกจาก "ดื่มหมด 1 แก้ว" ตามค่า protect ป้องกันเกินถือว่ารอดตัว
    บทลงโทษที่พิมพ์เองไม่ใช้การ์ดทั้งสองแบบ */
 let CARD_RULE = 'match'; // let: ให้เทสต์สลับเป็น 'reduce' ได้
-const GLASS = 8; // (ใช้กับ 'reduce') 1 แก้ว = 8 อึกโต
+const GLASS = 8; // (ใช้กับ 'reduce') 1 แก้ว = 8 อึกใหญ่
 const CARDS = [
   { name: 'ป้องกัน 1 แก้ว', short: ['1', 'แก้ว'], protect: 8, pun: 'ดื่มหมด 1 แก้ว' },
   { name: 'ป้องกันครึ่งแก้ว', short: ['½', 'แก้ว'], protect: 4, pun: 'ดื่มครึ่งแก้ว' },
-  { name: 'ป้องกัน 1 อึกโตๆ', short: ['1', 'อึกโต'], protect: 1, pun: 'ดื่ม 1 อึกโตๆ' },
-  { name: 'ป้องกัน 2 อึกโตๆ', short: ['2', 'อึกโต'], protect: 2, pun: 'ดื่ม 2 อึกโตๆ' },
-  { name: 'ป้องกัน 3 อึกโตๆ', short: ['3', 'อึกโต'], protect: 3, pun: 'ดื่ม 3 อึกโตๆ' },
+  { name: 'ป้องกัน 1 อึกใหญ่', short: ['1', 'อึกใหญ่'], protect: 1, pun: 'ดื่ม 1 อึกใหญ่' },
+  { name: 'ป้องกัน 2 อึกใหญ่', short: ['2', 'อึกใหญ่'], protect: 2, pun: 'ดื่ม 2 อึกใหญ่' },
+  { name: 'ป้องกัน 3 อึกใหญ่', short: ['3', 'อึกใหญ่'], protect: 3, pun: 'ดื่ม 3 อึกใหญ่' },
   { name: 'ป้องกัน 1 อึกเล็ก', short: ['1', 'อึกเล็ก'], protect: 0.5, pun: 'ดื่ม 1 อึกเล็ก' },
 ];
 // บทลงโทษนี้ใช้การ์ดได้ไหม (ต้องเปิดโหมด + เป็นบทลงโทษที่มีการ์ดคู่)
 const punUsesCards = pun => { pun = String(pun).trim(); return CARD_RULE === 'match' ? CARDS.some(c => c.pun === pun) : pun === 'ดื่มหมด 1 แก้ว'; };
-const cardEligible = r => !!(r && r.cardMode && punUsesCards(r.pun));
+// โหมดการ์ดของห้อง: 'off' | 'instant' (จั่วแล้วใช้ทันที) | 'hand' (สะสมการ์ดไว้ใช้รอบถัดไป)
+const MODES = { off: 'ปิด', instant: 'จั่วใช้ทันที', hand: 'สะสมการ์ด' };
+const modeOf = r => { const m = r && r.cardMode; return m === true ? 'instant' : m === 'instant' || m === 'hand' ? m : 'off'; };
+const DRAW_PUN = 'ดื่มหมด 1 แก้ว'; // โหมดสะสม: จั่วการ์ดได้เฉพาะตอนโดนบทลงโทษนี้
+const cardEligible = r => modeOf(r) === 'instant' && punUsesCards(r.pun);
 function randCard() { const n = CARDS.length; const a = new Uint8Array(1); do crypto.getRandomValues(a); while (a[0] >= 256 - 256 % n); return a[0] % n; }
 function cardOutcome(c, pun) {
   pun = String(pun).trim();
@@ -35,8 +39,38 @@ function cardOutcome(c, pun) {
   if (left <= 0) return { safe: true, text: 'รอดตัว! ไม่ต้องดื่ม' };
   if (c.protect === 4) return { text: 'ดื่มครึ่งแก้ว' };
   if (c.protect === 0.5) return { text: 'ดื่มหมดแก้ว เว้นไว้ 1 อึกเล็ก' };
-  return { text: `ดื่มอีก ${left} อึกโตๆ` };
+  return { text: `ดื่มอีก ${left} อึกใหญ่` };
 }
+// หัวห้องคำนวณผลการ์ดของคนแพ้ (เขียนพร้อมผลทอยครั้งสุดท้าย ทุกเครื่องเห็นเหมือนกัน)
+//  instant: คนแพ้ทุกคนจั่ว 1 ใบ → draws
+//  hand: ถ้ามีการ์ดในมือที่ตรงกับบทลงโทษ ใช้อัตโนมัติ (รอดตัว) → used และเอาออกจากมือ
+//        ถ้าไม่มี และบทลงโทษคือ "ดื่มหมด 1 แก้ว" จั่ว 1 ใบเก็บเข้ามือ (ใช้ได้ตั้งแต่รอบถัดไป) → draws + hands
+function resolveCards(r, L) {
+  const mode = modeOf(r), pun = String(r.pun).trim(), out = {};
+  if (!L.length || mode === 'off') return out;
+  if (mode === 'instant') { if (punUsesCards(pun)) out.draws = Object.fromEntries(L.map(p => [p.uid, randCard()])); return out; }
+  const draws = {}, used = {};
+  L.forEach(p => {
+    const hand = [...((r.hands || {})[p.uid] || [])];
+    const k = hand.findIndex(i => CARDS[i] && CARDS[i].pun === pun);
+    if (k >= 0) { used[p.uid] = hand[k]; hand.splice(k, 1); }
+    else if (pun === DRAW_PUN) { const c = randCard(); draws[p.uid] = c; hand.push(c); }
+    else return;
+    out[`hands/${p.uid}`] = hand.length ? hand : null;
+  });
+  if (Object.keys(draws).length) out.draws = draws;
+  if (Object.keys(used).length) out.used = used;
+  return out;
+}
+// แถวการ์ดที่จะแสดงในหน้าผลแพ้
+function cardRows(L) {
+  const mode = modeOf(room), ds = room.draws || {}, us = room.used || {};
+  if (mode === 'instant') return punUsesCards(room.pun) ? L.filter(p => CARDS[ds[p.uid]]).map(p => ({ p, c: CARDS[ds[p.uid]], o: cardOutcome(CARDS[ds[p.uid]], room.pun), label: '', wait: 'กำลังจั่วการ์ด…' })) : [];
+  if (mode === 'hand') return L.flatMap(p => CARDS[us[p.uid]] ? [{ p, c: CARDS[us[p.uid]], o: { safe: true, text: 'รอดตัว! ไม่ต้องดื่ม' }, label: 'ใช้การ์ด ', wait: 'กำลังใช้การ์ด…' }]
+    : CARDS[ds[p.uid]] ? [{ p, c: CARDS[ds[p.uid]], o: { keep: true, text: 'เก็บไว้ใช้รอบหน้า (รอบนี้ดื่มตามปกติ)' }, label: 'ได้การ์ด ', wait: 'กำลังจั่วการ์ด…' }] : []);
+  return [];
+}
+const handOf = u => ((room && room.hands) || {})[u] || [];
 let cardsOpen = false, cardTimer = null;
 
 /* ---------- ฉากหลังโบเก้ ---------- */
@@ -95,7 +129,7 @@ window.Rules = Rules;
 let db, uid, code = null, room = null, roomRef = null, rolling = false;
 // ลูกเต๋าที่ "แสดงแล้ว": ทุกเครื่องเล่นอนิเมชันตามผลที่หัวห้องเขียน กระดานและผลแพ้จะอัปเดตหลังอนิเมชันจบ
 let shown = 0, animating = false, primed = false, flatInit = false, pendingLoss = false;
-const LAST = 'dice-room', NAME = 'dice-name';
+const LAST = 'dice-room', NAME = 'dice-name', SOLO_KEY = 'dice-solo';
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
@@ -111,7 +145,7 @@ function show(view) { VIEWS.forEach(v => { $('v-' + v).hidden = v !== view; }); 
 // หน้าที่ผู้ใช้เลือกเอง (null = ให้ระบบเลือกตามสถานะ): 'lobby' | 'pick' | 'setup'
 let realDb = null, solo = false; // solo = โหมดทดลองคนเดียว: ใช้ฐานข้อมูลในเครื่อง + บอท ไม่แตะ Firebase
 let customOpen = false; // เปิดช่องพิมพ์บทลงโทษเอง
-let uiView = null, draft = { pun: PRE[0], n: 3, cardMode: false }, editing = false;
+let uiView = null, draft = { pun: PRE[0], n: 3, cardMode: 'off' }, editing = false;
 const AV = ['#6fe7ff', '#8dff8a', '#ffb3d9', '#ffd96b', '#c9a8ff', '#ffa07a'];
 
 /* ---------- โหมดทดลองคนเดียว ---------- */
@@ -127,7 +161,7 @@ function exitSolo() {
 /* ---------- เข้า/ออกห้อง ---------- */
 function watch(c) {
   unwatch();
-  code = c; if (!solo) store.set(LAST, c); shown = 0; animating = false; primed = false; pendingLoss = false; cardsOpen = false; clearTimeout(cardTimer); cardTimer = null;
+  code = c; if (solo) store.set(SOLO_KEY, JSON.stringify({ code: c, uid })); else store.set(LAST, c); shown = 0; animating = false; primed = false; pendingLoss = false; cardsOpen = false; clearTimeout(cardTimer); cardTimer = null;
   roomRef = db.ref('rooms/' + c);
   let seen = false;
   roomRef.on('value', s => {
@@ -137,9 +171,12 @@ function watch(c) {
     }
     seen = true; room = s.val();
     // Firebase ตัด array ว่างทิ้ง จึงเติมค่าเริ่มต้นกลับ
-    room.rolls = room.rolls || []; room.draws = room.draws || {}; room.cardMode = !!room.cardMode;
+    room.rolls = room.rolls || []; room.draws = room.draws || {}; room.used = room.used || {}; room.cardMode = modeOf(room); room.hands = room.hands || {};
+    Object.keys(room.hands).forEach(u => { room.hands[u] = (room.hands[u] || []).filter(i => CARDS[i]); });
     Object.values(room.players || {}).forEach(p => { p.picks = p.picks || []; });
     if (!me()) { say('คุณไม่ได้อยู่ในห้องนี้แล้ว'); leaveLocal(); return; }
+    // หัวห้องล้างการ์ดของคนที่ออกจากห้องไปแล้ว (การ์ดอยู่ได้จนกว่าจะออก)
+    if (isHost()) { const gone = Object.keys(room.hands).filter(u => !room.players[u]); if (gone.length) hostUpdate(Object.fromEntries(gone.map(u => ['hands/' + u, null]))); }
     if (!presenceTimer) startPresence();
     sync();
   });
@@ -175,7 +212,7 @@ async function checkTakeover() {
   const r = await db.ref(`rooms/${code}/hostUid`).transaction(cur => (cur === old ? uid : undefined));
   if (r.committed) say('หัวห้องหลุด — คุณเป็นหัวห้องคนใหม่');
 }
-function leaveLocal() { exitSolo(); uiView = null; editing = false; $('result').hidden = true; unwatch(); code = null; room = null; store.set(LAST, null); show('home'); }
+function leaveLocal() { exitSolo(); uiView = null; editing = false; $('result').hidden = true; unwatch(); code = null; room = null; store.set(LAST, null); store.set(SOLO_KEY, null); show('home'); }
 
 // บอทสำหรับทดลองเล่น: เลือกเลขไว้แล้วอย่างสุ่ม (อาจซ้ำกับบอทอีกตัว เพื่อดูกรณีแพ้พร้อมกัน)
 function makeBots(n) {
@@ -195,7 +232,7 @@ async function createRoom() {
   for (let i = 0; i < 12; i++) {
     const c = String(1000 + Math.floor(Math.random() * 9000));
     const r = await db.ref('rooms/' + c).transaction(cur => cur ? undefined : {
-      hostUid: uid, phase: 'lobby', pun: draft.pun.trim(), n: draft.n, cardMode: !!draft.cardMode, createdAt: Date.now(),
+      hostUid: uid, phase: 'lobby', pun: draft.pun.trim(), n: draft.n, cardMode: modeOf(draft), createdAt: Date.now(),
       players: { [uid]: { name, picks: [], joinedAt: Date.now(), seen: db.TS }, ...(solo ? makeBots(draft.n) : {}) },
     });
     if (r.committed) { uiView = null; return watch(c); }
@@ -225,7 +262,7 @@ async function leaveRoom() {
   if (!isHost()) await db.ref(`rooms/${code}/players/${uid}`).remove();
   else if (others.length) { // ส่งไม้ต่อให้คนที่ยังอยู่ ไม่ปิดห้อง
     const next = others.find(p => !isStale(p)) || others[0];
-    await roomRef.update({ hostUid: next.uid, [`players/${uid}`]: null });
+    await roomRef.update({ hostUid: next.uid, [`players/${uid}`]: null, [`hands/${uid}`]: null });
   } else await roomRef.remove();
   leaveLocal();
 }
@@ -233,7 +270,7 @@ async function leaveRoom() {
 /* ---------- การกระทำ ---------- */
 const hostUpdate = patch => roomRef.update(patch);
 function saveEdit() { // หัวห้องแก้กติกาจากหน้าตั้งกติกา
-  const patch = { pun: draft.pun.trim(), n: draft.n, cardMode: !!draft.cardMode };
+  const patch = { pun: draft.pun.trim(), n: draft.n, cardMode: modeOf(draft) };
   if (draft.n !== room.n) Rules.list(room).forEach(p => { patch[`players/${p.uid}/picks`] = p.picks.slice(0, draft.n); });
   hostUpdate(patch); uiView = null; editing = false; render();
 }
@@ -243,14 +280,14 @@ function togglePick(v) {
   const picks = on ? p.picks.filter(a => a !== v) : [...p.picks, v].sort();
   db.ref(`rooms/${code}/players/${uid}/picks`).set(picks);
 }
-function startGame() { hostUpdate({ phase: 'play', rolls: null, draws: null }); }
+function startGame() { hostUpdate({ phase: 'play', rolls: null, draws: null, used: null }); }
 async function roll() {
   if (rolling || animating || !isHost() || Rules.losers(vroom()).length) return;
   rolling = true; $('roll').disabled = true;
   const v = Rules.d6();
   const rolls = [...Rules.rolls(room), v], patch = { rolls };
   const L = Rules.losers({ ...room, rolls });
-  if (L.length && cardEligible(room)) patch.draws = Object.fromEntries(L.map(p => [p.uid, randCard()])); // หัวห้องสุ่มการ์ดพร้อมผลทอย ทุกเครื่องเห็นใบเดียวกัน
+  Object.assign(patch, resolveCards(room, L)); // หัวห้องสุ่ม/ใช้การ์ดพร้อมผลทอย ทุกเครื่องเห็นเหมือนกัน
   await hostUpdate(patch); // ทุกเครื่อง (รวมหัวห้อง) เล่นอนิเมชันตามผลนี้เอง
 }
 // แถบสถานะใต้โต๊ะ: ข้อความ + เลขเป็นเม็ดกลม (hot = ช่วงลุ้น ขอบแดง)
@@ -269,8 +306,8 @@ function stageTap() {
   }
   roll();
 }
-const again = () => hostUpdate({ rolls: null, draws: null });
-const editSetup = () => hostUpdate({ phase: 'lobby', rolls: null, draws: null });
+const again = () => hostUpdate({ rolls: null, draws: null, used: null }); // การ์ดในมือ (hands) เก็บไว้ต่อ
+const editSetup = () => hostUpdate({ phase: 'lobby', rolls: null, draws: null, used: null });
 
 /* ---------- วาดหน้าจอ ---------- */
 function render() {
@@ -285,6 +322,7 @@ function renderLobby() {
   if (!v) v = host ? 'lobby' : ready ? 'wait' : 'pick';
   if (v === 'pick' && !uiView) uiView = 'pick'; // เข้าหน้าเลือกเลขแล้วอยู่จนกดยืนยัน ไม่ถูกสลับไปหน้ารอตอนเลือกครบ
   if (v === 'setup' && !host) v = 'lobby';
+  try { sessionStorage.setItem('dice-view', uiView === 'pick' || uiView === 'lobby' ? uiView : ''); } catch {} // จำหน้าที่เปิดอยู่ไว้ใช้ตอนรีเฟรช
   if (v === 'setup') return renderSetup();
   if (v === 'pick') return renderPick();
   if (v === 'wait') return renderWait();
@@ -300,13 +338,13 @@ function renderLobbyList() {
   show('lobby');
   const host = isHost(), list = Rules.list(room), n = room.n, mine = me(), ready = Rules.ready(mine, n);
   $('codeTiles').replaceChildren(...tilesOf(code));
-  $('lpun').textContent = room.pun; $('lcard').hidden = !room.cardMode; $('ln').textContent = `คนละ ${n} ตัวเลข`; $('editSet').hidden = !host;
+  $('lpun').textContent = room.pun; $('lcard').hidden = modeOf(room) === 'off'; $('lcard').textContent = '🃏 โหมดการ์ด: ' + MODES[modeOf(room)]; $('ln').textContent = `คนละ ${n} ตัวเลข`; $('editSet').hidden = !host;
   $('lcount').textContent = `ผู้เล่น ${list.length} คน`;
   $('plist').replaceChildren(...list.map(p => {
     const me_ = p.uid === uid, off = isStale(p) && !me_, ok = Rules.ready(p, n);
     const w = el('div', 'who' + (me_ ? ' me' : ''));
-    w.append(avatar(p, list), el('div', 'nm', p.name + (p.uid === room.hostUid ? ' 👑' : '') + (me_ ? ' (คุณ)' : '') + (off ? ' 📴 หลุด' : '')));
-    if (host && off) { const k = el('button', 'x', 'เอาออก'); k.onclick = () => db.ref(`rooms/${code}/players/${p.uid}`).remove(); w.append(k); }
+    w.append(avatar(p, list), el('div', 'nm', p.name + (p.uid === room.hostUid ? ' 👑' : '') + (me_ ? ' (คุณ)' : '') + (off ? ' 📴 หลุด' : '') + (handOf(p.uid).length ? ` 🃏${handOf(p.uid).length}` : '')));
+    if (host && off) { const k = el('button', 'x', 'เอาออก'); k.onclick = () => hostUpdate({ [`players/${p.uid}`]: null, [`hands/${p.uid}`]: null }); w.append(k); }
     w.append(el('div', 'st' + (ok ? ' ok' : ''), ok ? 'เลือกครบแล้ว' : p.picks.length ? `เลือกอีก ${n - p.picks.length} ตัว` : 'ยังไม่เลือก'));
     return w;
   }));
@@ -350,10 +388,11 @@ function renderSetup() {
   $('presets').replaceChildren(...chips, add);
   $('punWrap').hidden = !custom;
   if (document.activeElement !== $('pun')) $('pun').value = PRE.includes(draft.pun) ? '' : draft.pun;
-  $('cardOff').className = draft.cardMode ? '' : 'on'; $('cardOn').className = draft.cardMode ? 'on' : '';
+  const cm = modeOf(draft); $('cardOff').className = cm === 'off' ? 'on' : ''; $('cardOn').className = cm === 'instant' ? 'on' : ''; $('cardHand').className = cm === 'hand' ? 'on' : '';
   const okPun = punUsesCards(draft.pun);
-  $('cardHint').textContent = !draft.cardMode ? 'คนแพ้จั่วการ์ดป้องกัน ตรงกับบทลงโทษ = รอดตัว (ปิดอยู่)' : okPun ? 'คนแพ้จั่วการ์ด 1 ใบ ตรงกับบทลงโทษ = รอดตัว ไม่ตรง = ดื่มตามปกติ' : '⚠️ บทลงโทษที่พิมพ์เองไม่ใช้การ์ด (ใช้ได้เฉพาะปุ่มสำเร็จรูป)';
-  $('cardHint').style.color = draft.cardMode && !okPun ? 'var(--hot)' : '';
+  const HINT = { off: 'ไม่ใช้การ์ด', instant: 'คนแพ้จั่วการ์ด 1 ใบทันที ตรงกับบทลงโทษ = รอดตัว ไม่ตรง = ดื่มตามปกติ', hand: 'โดน "ดื่มหมด 1 แก้ว" ได้จั่วการ์ดเก็บไว้ ใช้อัตโนมัติตั้งแต่รอบถัดไปเมื่อแพ้และการ์ดตรงกับบทลงโทษ การ์ดอยู่จนออกจากห้อง' };
+  $('cardHint').textContent = cm !== 'off' && !okPun ? '⚠️ บทลงโทษที่พิมพ์เองไม่ใช้การ์ด (ใช้ได้เฉพาะปุ่มสำเร็จรูป)' : HINT[cm];
+  $('cardHint').style.color = cm !== 'off' && !okPun ? 'var(--hot)' : '';
   $('counts').replaceChildren(...[1, 2, 3].map(k => { const b = el('button', draft.n === k ? 'on' : '', k); b.append(el('small', '', 'ตัวเลข')); b.onclick = () => { draft.n = k; renderSetup(); }; return b; }));
 }
 
@@ -393,27 +432,32 @@ function animateNext() {
 
 // การ์ดของคนแพ้: เริ่มคว่ำ แล้วพลิกเปิดพร้อมกันทุกเครื่องหลังผลแพ้ขึ้นจอสักครู่
 function renderCards(L) {
-  const box = $('cardBox'), ds = room.draws || {}, rows = L.filter(p => ds[p.uid] !== undefined && CARDS[ds[p.uid]]);
-  if (!cardEligible(room) || !rows.length) { box.hidden = true; box.replaceChildren(); $('result').querySelector('.lead').textContent = 'โดนแล้ว!'; return; }
-  box.hidden = false; $('result').querySelector('.card').classList.toggle('multi', rows.length > 1); // หลายคนแพ้: ย่อให้พอดีจอ
-  box.replaceChildren(...rows.map(p => {
-    const c = CARDS[ds[p.uid]], o = cardOutcome(c, room.pun), row = el('div', 'crow' + (cardsOpen ? ' open' : '') + (o.safe ? ' safe' : '') + (o.miss ? ' miss' : ''));
+  const box = $('cardBox'), rows = cardRows(L), lead = $('result').querySelector('.lead');
+  if (!rows.length) { box.hidden = true; box.replaceChildren(); lead.textContent = 'โดนแล้ว!'; return; }
+  box.hidden = false; $('result').querySelector('.card').classList.toggle('multi', rows.length > 1); // หลายคน: ย่อให้พอดีจอ
+  box.replaceChildren(...rows.map(({ p, c, o, label, wait }) => {
+    const row = el('div', 'crow' + (cardsOpen ? ' open' : '') + (o.safe ? ' safe' : '') + (o.miss ? ' miss' : '') + (o.keep ? ' keep' : ''));
     const fc = el('div', 'fc'), fci = el('div', 'fci'), back = el('div', 'face back', '🃏'), front = el('div', 'face front'); front.append(el('b', '', c.short[0]), el('small', '', c.short[1]));
     fci.append(back, front); fc.append(fci);
-    const ci = el('div', 'ci'); ci.append(el('b', '', p.name), el('span', 'cn', cardsOpen ? c.name : 'กำลังจั่วการ์ด…'), el('span', 'co', o.text));
+    const ci = el('div', 'ci'); ci.append(el('b', '', p.name), el('span', 'cn', cardsOpen ? label + c.name : wait), el('span', 'co', o.text));
     row.append(fc, ci); return row;
   }));
-  const allSafe = rows.length === L.length && rows.every(p => cardOutcome(CARDS[ds[p.uid]], room.pun).safe);
-  $('result').querySelector('.lead').textContent = cardsOpen && allSafe ? 'รอดตัวไปก่อน! 🛡️' : 'โดนแล้ว!';
+  const allSafe = rows.filter(r => r.o.safe).length === L.length;
+  lead.textContent = cardsOpen && allSafe ? 'รอดตัวไปก่อน! 🛡️' : 'โดนแล้ว!';
 }
 function scheduleReveal() {
-  if (cardsOpen || cardTimer || !cardEligible(room) || $('cardBox').hidden) return;
+  if (cardsOpen || cardTimer || $('cardBox').hidden) return;
   cardTimer = setTimeout(() => {
     cardTimer = null; cardsOpen = true; if (!room) return;
     const L = Rules.losers(vroom()); renderCards(L);
-    const ds = room.draws || {}, safe = L.some(p => ds[p.uid] !== undefined && CARDS[ds[p.uid]] && cardOutcome(CARDS[ds[p.uid]], room.pun).safe);
-    safe ? [660, 880, 1175].forEach((f, i) => Fx.tone(f, .25, 'sine', .18, i * .1)) : Fx.tone(520, .2, 'triangle', .15);
+    cardRows(L).some(r => r.o.safe) ? [660, 880, 1175].forEach((f, i) => Fx.tone(f, .25, 'sine', .18, i * .1)) : Fx.tone(520, .2, 'triangle', .15);
   }, 1100);
+}
+// การ์ดในมือของเรา (โหมดสะสม) แสดงใต้แถบสถานะ
+function renderHand() {
+  const box = $('myHand'), hand = modeOf(room) === 'hand' ? handOf(uid) : [];
+  box.hidden = !hand.length; if (!hand.length) return box.replaceChildren();
+  box.replaceChildren(el('span', 'hl', 'การ์ดของคุณ'), ...hand.map(i => el('span', 'hchip' + (CARDS[i].pun === String(room.pun).trim() ? ' fit' : ''), '🛡️ ' + CARDS[i].short.join(' '))));
 }
 
 function celebrateLoss() {
@@ -443,10 +487,11 @@ function renderPlay() {
   }
   $('board').replaceChildren(...Rules.list(vr).map(p => {
     const left = Rules.left(p, rolls).length, w = el('div', 'pl' + (left === 1 ? ' near' : '') + (p.uid === uid ? ' me' : ''));
-    w.append(el('b', '', p.name + (p.uid === uid ? ' (คุณ)' : '') + (isStale(p) && p.uid !== uid ? ' 📴' : '') + (left === 1 ? ' 😱' : '')));
+    w.append(el('b', '', p.name + (p.uid === uid ? ' (คุณ)' : '') + (isStale(p) && p.uid !== uid ? ' 📴' : '') + (handOf(p.uid).length ? ` 🃏${handOf(p.uid).length}` : '') + (left === 1 ? ' 😱' : '')));
     const g = el('div', 'balls'); p.picks.forEach(v => g.append(el('span', 'ball' + (rolls.includes(v) ? ' hit' : ''), v)));
     w.append(g); return w;
   }));
+  renderHand();
   $('roll').hidden = !host || !!L.length; $('roll').disabled = rolling || animating;
   $('waitroll').hidden = host || !!L.length;
   if (L.length) {
@@ -467,8 +512,8 @@ async function boot() {
   $('themeSheet').onclick = e => { if (e.target === $('themeSheet')) $('themeSheet').hidden = true; };
   $('mockBanner').hidden = !db.mock;
   const nameVal = () => store.get(NAME) || '';
-  $('goCreate').onclick = () => { say(''); exitSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 3, cardMode: false }; $('nameC').value = nameVal(); renderSetup(); };
-  $('goSolo').onclick = () => { say(''); enterSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 2, cardMode: true }; $('nameC').value = nameVal() || 'ฉัน'; renderSetup(); };
+  $('goCreate').onclick = () => { say(''); exitSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 3, cardMode: 'off' }; $('nameC').value = nameVal(); renderSetup(); };
+  $('goSolo').onclick = () => { say(''); enterSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 2, cardMode: 'hand' }; $('nameC').value = nameVal() || 'ฉัน'; renderSetup(); };
   $('goJoin').onclick = () => { say(''); $('nameJ').value = nameVal(); $('codeIn').value = ''; codeTiles(); show('join'); $('codeIn').focus(); };
   $('saveSetup').onclick = () => (editing ? saveEdit() : createRoom());
   $('doJoin').onclick = joinRoom;
@@ -478,17 +523,24 @@ async function boot() {
   $('b-pick').onclick = () => { uiView = 'lobby'; render(); };
   $('confirmPick').onclick = () => { uiView = null; render(); };
   $('toPick').onclick = $('wEdit').onclick = () => { uiView = 'pick'; render(); };
-  $('editSet').onclick = () => { customOpen = false; editing = true; draft = { pun: room.pun, n: room.n, cardMode: !!room.cardMode }; uiView = 'setup'; render(); };
+  $('editSet').onclick = () => { customOpen = false; editing = true; draft = { pun: room.pun, n: room.n, cardMode: modeOf(room) }; uiView = 'setup'; render(); };
   $('pun').oninput = () => { draft.pun = $('pun').value; renderSetup(); };
-  $('cardOff').onclick = () => { draft.cardMode = false; renderSetup(); }; $('cardOn').onclick = () => { draft.cardMode = true; renderSetup(); };
+  $('cardOff').onclick = () => { draft.cardMode = 'off'; renderSetup(); }; $('cardOn').onclick = () => { draft.cardMode = 'instant'; renderSetup(); }; $('cardHand').onclick = () => { draft.cardMode = 'hand'; renderSetup(); };
   const codeTiles = () => { const v = $('codeIn').value.replace(/\D/g, '').slice(0, 4); $('codeIn').value = v; [...$('joinTiles').querySelectorAll('.tile')].forEach((t, i) => { t.textContent = v[i] || ''; t.classList.toggle('cur', i === Math.min(v.length, 3)); }); };
   $('codeIn').oninput = codeTiles; $('codeIn').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
   $('stage').onclick = stageTap; makeBokeh();
   $('start').onclick = startGame; $('roll').onclick = roll; $('again').onclick = again; $('edit').onclick = editSetup;
   $('mute').onclick = () => { Fx.setMuted(!Fx.muted); $('mute').textContent = Fx.muted ? '🔇' : '🔊'; };
   show('home');
+  // กลับเข้าห้องเดิมหลังรีเฟรช (ห้องจริง หรือห้องทดลองคนเดียว) และกลับไปหน้าเดิม (เลือกเลข/ล็อบบี้)
+  try { const v = sessionStorage.getItem('dice-view'); if (v === 'pick' || v === 'lobby') uiView = v; } catch {}
+  let soloSaved = null; try { soloSaved = JSON.parse(store.get(SOLO_KEY) || 'null'); } catch {}
   const last = store.get(LAST);
-  if (last) { // กลับเข้าห้องเดิมหลังรีเฟรช ถ้ายังอยู่ในห้อง
+  if (soloSaved && soloSaved.code) {
+    enterSolo(); uid = db.uid = soloSaved.uid || db.uid;
+    const s = await db.ref('rooms/' + soloSaved.code).once('value');
+    if (s.exists() && s.val().players && s.val().players[uid]) watch(soloSaved.code); else { store.set(SOLO_KEY, null); exitSolo(); }
+  } else if (last) {
     const s = await db.ref('rooms/' + last).once('value');
     if (s.exists() && s.val().players && s.val().players[uid]) watch(last); else store.set(LAST, null);
   }

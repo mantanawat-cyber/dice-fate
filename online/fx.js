@@ -100,7 +100,7 @@ const Fx = (() => {
       const geo = new THREE.BoxGeometry(1.4, 1.4, 1.4, 16, 16, 16), pos = geo.attributes.position, nor = geo.attributes.normal, v = new THREE.Vector3(), c = new THREE.Vector3(), r = .2, h = .7 - r, cl = a => Math.max(-h, Math.min(h, a));
       for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); c.set(cl(v.x), cl(v.y), cl(v.z)); v.sub(c).normalize(); nor.setXYZ(i, v.x, v.y, v.z); v.multiplyScalar(r).add(c); pos.setXYZ(i, v.x, v.y, v.z); }
       die = new THREE.Mesh(geo, dieMaterials()); die.position.y = .7; scene.add(die); appliedDie = T3.die;
-      new ResizeObserver(size).observe(stage); size(); applyT3(); return true;
+      new ResizeObserver(size).observe(stage); flat.hidden = true; size(); applyT3(); return true;
     } catch (e) { R = null; die = null; flat.hidden = false; return false; }
   }
   function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!R || !w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); }

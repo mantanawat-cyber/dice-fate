@@ -6,6 +6,11 @@
 <title>ลูกเต๋าชี้ชะตา</title>
 <script>try{var _t=localStorage.getItem("dice-theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <script>(function(){function f(){var h=(window.visualViewport?visualViewport.height:innerHeight);document.documentElement.style.setProperty("--vh",(h/100)+"px")}f();addEventListener("resize",f);addEventListener("orientationchange",f);if(window.visualViewport)visualViewport.addEventListener("resize",f)})()</script>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.2/firebase-app-compat.min.js">
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.2/firebase-auth-compat.min.js">
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.2/firebase-database-compat.min.js">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap">
 <style>
 :root{--bg1:#4a1f7a;--bg2:#1b0b38;--bg3:#0b0518;--ink:#fff6e6;--dim:#b9a9d6;--gold:#ffc94a;--hot:#ff3d6e;--ok:#8dff8a;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);
@@ -383,7 +388,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <p class="sub" id="guestwait" hidden>รอหัวห้องเริ่มรอบใหม่…</p>
 </div></div>
 <canvas id="fx"></canvas>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="fx.js"></script>
 <script src="config.js"></script>
 <script src="db.js"></script>

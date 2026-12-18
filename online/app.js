@@ -656,9 +656,15 @@ function celebrateLoss() {
   const b = isHost() ? $('again') : null; if (b) b.focus();
 }
 
+let threeWait = null;
 function initStage() {
-  if (flatInit) return; flatInit = true;
-  Fx.init3d($('stage'), $('flat'));
+  if (flatInit) return;
+  if (!window.THREE) { // three.js โหลดแบบ async ถ้ายังมาไม่ถึง: รอแล้วลองใหม่ (ระหว่างนั้นโชว์แบบแบน)
+    $('flat').hidden = false;
+    if (!threeWait) threeWait = setInterval(() => { if (window.THREE) { clearInterval(threeWait); threeWait = null; if (room) render(); } }, 250);
+    return;
+  }
+  flatInit = true; Fx.init3d($('stage'), $('flat'));
 }
 
 const hlOf = () => (room.hl && room.hl.st ? room.hl : { st: 'pick', r: 1 });
@@ -764,10 +770,13 @@ function renderPlay() {
 }
 
 /* ---------- เริ่มต้น ---------- */
+const HOME_BTNS = ['goCreate', 'goJoin', 'goLocal', 'goSolo'];
 async function boot() {
+  { let t = 'party'; try { t = localStorage.getItem(THEME_KEY) || 'party'; } catch {} applyTheme(t); }
+  // โชว์หน้าแรกทันที (ไม่รอเชื่อมต่อ Firebase ซึ่งครั้งแรกใช้หลายวินาที) แล้วเปิดปุ่มเมื่อพร้อม
+  show('home'); HOME_BTNS.forEach(id => { $(id).disabled = true; }); say('กำลังเชื่อมต่อ…');
   try { db = await initDb(); } catch (e) { say('เชื่อมต่อฐานข้อมูลไม่ได้: ' + e.message); return; }
   realDb = db; uid = db.uid; window.__uid = uid;
-  { let t = 'party'; try { t = localStorage.getItem(THEME_KEY) || 'party'; } catch {} applyTheme(t); }
   document.querySelectorAll('.themeBtn').forEach(b => { b.onclick = openThemes; });
   $('themeClose').onclick = () => { $('themeSheet').hidden = true; };
   $('themeSheet').onclick = e => { if (e.target === $('themeSheet')) $('themeSheet').hidden = true; };
@@ -822,6 +831,7 @@ async function boot() {
     const s = await db.ref('rooms/' + last).once('value');
     if (s.exists() && s.val().players && s.val().players[uid]) watch(last); else store.set(LAST, null);
   }
+  HOME_BTNS.forEach(id => { $(id).disabled = false; }); say('');
   window.__ready = true;
 }
 boot();

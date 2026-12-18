@@ -709,11 +709,18 @@ function renderHilo() {
   res.querySelector('.boom').textContent = worst === 2 ? '🍺' : worst === 1 ? '🥃' : '🎉';
   res.querySelector('.lead').textContent = 'เขย่าเสร็จ! ลูกเต๋าออก'; $('who').textContent = hl.dice.join('  ·  ');
   res.querySelector('.card').classList.toggle('multi', rows.length > 3);
-  $('hlRes').replaceChildren(...rows.map(({ p, pk, hits }) => {
-    const r = el('div', 'hrow h' + Math.max(hits, 0) + (p.uid === uid ? ' me' : '')), g = el('div', 'balls');
-    pk.forEach(v => g.append(dieEl(v, hl.dice.includes(v) ? 'hit' : 'off')));
-    r.append(el('b', '', p.name + (p.uid === uid && !room.local ? ' (คุณ)' : '')), g, el('span', 'vd', hits < 0 ? 'ไม่ได้เลือก' : hlVerdict(room, hits))); return r;
-  }));
+  const S = hlSetOf(room), TITLE = { 2: S.high + ' 🍺', 1: S.low + ' 🥃', 0: 'รอดตัว 🎉', '-1': 'ไม่ได้เลือก (ข้ามรอบนี้)' };
+  $('hlRes').replaceChildren(...[2, 1, 0, -1].map(h => {
+    const g = rows.filter(r => r.hits === h); if (!g.length) return null;
+    const box = el('div', 'hgrp h' + Math.max(h, 0) + (h < 0 ? ' skip' : '')); box.append(el('div', 'hgh', `${TITLE[h]} · ${g.length} คน`));
+    g.forEach(({ p, pk }) => { const r = el('div', 'hrow' + (p.uid === uid && !room.local ? ' me' : '')), b = el('div', 'balls');
+      pk.forEach(v => b.append(dieEl(v, hl.dice.includes(v) ? 'hit' : 'off')));
+      r.append(el('b', '', p.name + (p.uid === uid && !room.local ? ' (คุณ)' : '')), b); box.append(r); });
+    return box;
+  }).filter(Boolean));
+  const mine = room.local ? null : rows.find(r => r.p.uid === uid);
+  $('hlMine').hidden = !mine; if (mine) { $('hlMine').className = 'h' + Math.max(mine.hits, 0); $('hlMine').textContent = mine.hits < 0 ? 'คุณไม่ได้เลือกเลข รอบนี้ข้ามไป' : mine.hits === 0 ? 'คุณรอดตัว 🎉' : 'คุณโดน: ' + hlVerdict(room, mine.hits); }
+  const dbl = hl.dice[0] === hl.dice[1]; $('hlNote').hidden = !dbl; if (dbl) $('hlNote').textContent = `ออกคู่ ${hl.dice[0]}·${hl.dice[0]} — ใครเลือก ${hl.dice[0]} ถือว่าตรง 2 ลูก`;
   $('hostbtns').hidden = !host; $('guestwait').hidden = host; $('guestwait').textContent = 'รอหัวห้องเริ่มรอบใหม่…';
   if (res.hidden || hlFx !== hl.r) { hlFx = hl.r; res.hidden = false; Fx.confetti($('fx')); worst > 0 ? Fx.loseSting() : [660, 880, 1175].forEach((f, i) => Fx.tone(f, .25, 'sine', .18, i * .1)); }
   res.hidden = false;

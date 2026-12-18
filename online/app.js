@@ -134,7 +134,9 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
 };
-const isBot = p => String(p.uid).startsWith('bot_');
+const isBot = p => /^(bot|lp)_/.test(String(p.uid)); // บอท และเพื่อนที่เล่นเครื่องเดียว (ไม่มีสัญญาณหลุด)
+const isLocal = () => localSetup || !!(room && room.local); // โหมดเล่นเครื่องเดียว
+let localSetup = false, pickUid = null;
 const isStale = p => !isBot(p) && (!p.seen || db.now() - p.seen > T.stale);
 const isHost = () => room && room.hostUid === uid;
 const me = () => (room && room.players && room.players[uid]) || null;
@@ -149,11 +151,12 @@ let uiView = null, draft = { pun: PRE[0], n: 3, cardMode: 'off' }, editing = fal
 const AV = ['#6fe7ff', '#8dff8a', '#ffb3d9', '#ffd96b', '#c9a8ff', '#ffa07a'];
 
 /* ---------- โหมดทดลองคนเดียว ---------- */
-function enterSolo() {
-  solo = true; db = makeMockDb(); uid = db.uid;
-  $('mockBanner').textContent = 'โหมดทดลองคนเดียว: เล่นกับบอทในเครื่อง ไม่เชื่อมต่อเพื่อน'; $('mockBanner').hidden = false;
+function enterSolo(local) {
+  solo = true; localSetup = !!local; db = makeMockDb(); uid = db.uid;
+  $('mockBanner').textContent = 'โหมดทดลองคนเดียว: เล่นกับบอทในเครื่อง ไม่เชื่อมต่อเพื่อน'; $('mockBanner').hidden = !!local;
 }
 function exitSolo() {
+  localSetup = false; pickUid = null;
   if (!solo) return; solo = false; db = realDb; uid = db.uid;
   $('mockBanner').hidden = !db.mock; $('mockBanner').textContent = 'โหมดทดสอบในเครื่อง (ยังไม่ได้ตั้งค่า Firebase)';
 }
@@ -171,7 +174,8 @@ function watch(c) {
     }
     seen = true; room = s.val();
     // Firebase ตัด array ว่างทิ้ง จึงเติมค่าเริ่มต้นกลับ
-    room.rolls = room.rolls || []; room.draws = room.draws || {}; room.used = room.used || {}; room.cardMode = modeOf(room); room.hands = room.hands || {};
+    room.rolls = room.rolls || []; room.draws = room.draws || {}; room.used = room.used || {}; room.cardMode = modeOf(room); room.hands = room.hands || {}; room.local = !!room.local;
+    if (solo) $('mockBanner').hidden = room.local; // เล่นเครื่องเดียวไม่ใช่โหมดทดลอง ไม่ต้องมีแถบ
     Object.keys(room.hands).forEach(u => { room.hands[u] = (room.hands[u] || []).filter(i => CARDS[i]); });
     Object.values(room.players || {}).forEach(p => { p.picks = p.picks || []; });
     if (!me()) { say('คุณไม่ได้อยู่ในห้องนี้แล้ว'); leaveLocal(); return; }
@@ -232,8 +236,8 @@ async function createRoom() {
   for (let i = 0; i < 12; i++) {
     const c = String(1000 + Math.floor(Math.random() * 9000));
     const r = await db.ref('rooms/' + c).transaction(cur => cur ? undefined : {
-      hostUid: uid, phase: 'lobby', pun: draft.pun.trim(), n: draft.n, cardMode: modeOf(draft), createdAt: Date.now(),
-      players: { [uid]: { name, picks: [], joinedAt: Date.now(), seen: db.TS }, ...(solo ? makeBots(draft.n) : {}) },
+      hostUid: uid, phase: 'lobby', pun: draft.pun.trim(), n: draft.n, cardMode: localSetup ? 'off' : modeOf(draft), ...(localSetup ? { local: true } : {}), createdAt: Date.now(),
+      players: { [uid]: { name, picks: [], joinedAt: Date.now(), seen: db.TS }, ...(solo && !localSetup ? makeBots(draft.n) : {}) },
     });
     if (r.committed) { uiView = null; return watch(c); }
   }
@@ -270,15 +274,29 @@ async function leaveRoom() {
 /* ---------- การกระทำ ---------- */
 const hostUpdate = patch => roomRef.update(patch);
 function saveEdit() { // หัวห้องแก้กติกาจากหน้าตั้งกติกา
-  const patch = { pun: draft.pun.trim(), n: draft.n, cardMode: modeOf(draft) };
+  const patch = { pun: draft.pun.trim(), n: draft.n, cardMode: room.local ? 'off' : modeOf(draft) };
   if (draft.n !== room.n) Rules.list(room).forEach(p => { patch[`players/${p.uid}/picks`] = p.picks.slice(0, draft.n); });
   hostUpdate(patch); uiView = null; editing = false; render();
 }
+// คนที่กำลังเลือกเลข: โหมดเครื่องเดียวเลือกแทนเพื่อนได้ (pickUid) ส่วนโหมดอื่นคือตัวเราเอง
+const pickKey = () => (room.local && room.players[pickUid] ? pickUid : uid);
+const pickTarget = () => room.players[pickKey()];
 function togglePick(v) {
-  const p = me(), on = p.picks.includes(v);
+  const key = pickKey(), p = room.players[key], on = p.picks.includes(v);
   if (!on && p.picks.length >= room.n) return;
   const picks = on ? p.picks.filter(a => a !== v) : [...p.picks, v].sort();
-  db.ref(`rooms/${code}/players/${uid}/picks`).set(picks);
+  db.ref(`rooms/${code}/players/${key}/picks`).set(picks);
+}
+// โหมดเล่นเครื่องเดียว: เพิ่มเพื่อนด้วยชื่อ (uid ภายในขึ้นต้น lp_)
+const MAX_LOCAL = 8;
+function addFriend(e) {
+  e.preventDefault();
+  const n = clean($('friendName').value); if (!n || !room || !room.local) return;
+  if (Rules.list(room).length >= MAX_LOCAL) return say(`เพิ่มได้สูงสุด ${MAX_LOCAL} คน`);
+  const names = Rules.list(room).map(p => p.name); let m = n, i = 2; while (names.includes(m)) m = n + ' ' + i++;
+  say(''); $('friendName').value = '';
+  const id = 'lp_' + Math.random().toString(36).slice(2, 8);
+  db.ref(`rooms/${code}/players/${id}`).set({ name: m, picks: [], joinedAt: Date.now(), seen: db.TS });
 }
 function startGame() { hostUpdate({ phase: 'play', rolls: null, draws: null, used: null }); }
 async function roll() {
@@ -319,10 +337,10 @@ function renderLobby() {
   $('result').hidden = true; document.body.classList.remove('tense');
   const host = isHost(), mine = me(), ready = Rules.ready(mine, room.n);
   let v = uiView;
-  if (!v) v = host ? 'lobby' : ready ? 'wait' : 'pick';
+  if (!v) v = host || room.local ? 'lobby' : ready ? 'wait' : 'pick';
   if (v === 'pick' && !uiView) uiView = 'pick'; // เข้าหน้าเลือกเลขแล้วอยู่จนกดยืนยัน ไม่ถูกสลับไปหน้ารอตอนเลือกครบ
   if (v === 'setup' && !host) v = 'lobby';
-  try { sessionStorage.setItem('dice-view', uiView === 'pick' || uiView === 'lobby' ? uiView : ''); } catch {} // จำหน้าที่เปิดอยู่ไว้ใช้ตอนรีเฟรช
+  try { sessionStorage.setItem('dice-view', uiView === 'pick' || uiView === 'lobby' ? uiView : ''); sessionStorage.setItem('dice-pickuid', pickUid || ''); } catch {} // จำหน้าที่เปิดอยู่ไว้ใช้ตอนรีเฟรช
   if (v === 'setup') return renderSetup();
   if (v === 'pick') return renderPick();
   if (v === 'wait') return renderWait();
@@ -337,27 +355,32 @@ function tilesOf(c) { return [...c].map(d => el('span', 'tile', d)); }
 function renderLobbyList() {
   show('lobby');
   const host = isHost(), list = Rules.list(room), n = room.n, mine = me(), ready = Rules.ready(mine, n);
+  const loc = !!room.local;
+  $('codeTiles').hidden = loc; $('codeHint').textContent = loc ? 'เล่นเครื่องเดียว: เพิ่มชื่อเพื่อน แล้วแตะชื่อเพื่อเลือกเลข' : 'บอกรหัสนี้ให้เพื่อน'; $('addFriend').hidden = !loc; $('toPick').hidden = loc;
   $('codeTiles').replaceChildren(...tilesOf(code));
-  $('lpun').textContent = room.pun; $('lcard').hidden = modeOf(room) === 'off'; $('lcard').textContent = '🃏 โหมดการ์ด: ' + MODES[modeOf(room)]; $('ln').textContent = `คนละ ${n} ตัวเลข`; $('editSet').hidden = !host;
+  $('lpun').textContent = room.pun; $('lcard').hidden = modeOf(room) === 'off' || loc; $('lcard').textContent = '🃏 โหมดการ์ด: ' + MODES[modeOf(room)]; $('ln').textContent = `คนละ ${n} ตัวเลข`; $('editSet').hidden = !host;
   $('lcount').textContent = `ผู้เล่น ${list.length} คน`;
   $('plist').replaceChildren(...list.map(p => {
     const me_ = p.uid === uid, off = isStale(p) && !me_, ok = Rules.ready(p, n);
-    const w = el('div', 'who' + (me_ ? ' me' : ''));
-    w.append(avatar(p, list), el('div', 'nm', p.name + (p.uid === room.hostUid ? ' 👑' : '') + (me_ ? ' (คุณ)' : '') + (off ? ' 📴 หลุด' : '') + (handOf(p.uid).length ? ` 🃏${handOf(p.uid).length}` : '')));
+    const w = el('div', 'who' + (me_ && !loc ? ' me' : '') + (loc ? ' tap' : ''));
+    if (loc) w.onclick = () => { pickUid = p.uid; uiView = 'pick'; render(); };
+    w.append(avatar(p, list), el('div', 'nm', p.name + (p.uid === room.hostUid ? ' 👑' : '') + (me_ && !room.local ? ' (คุณ)' : '') + (off ? ' 📴 หลุด' : '') + (handOf(p.uid).length ? ` 🃏${handOf(p.uid).length}` : '')));
     if (host && off) { const k = el('button', 'x', 'เอาออก'); k.onclick = () => hostUpdate({ [`players/${p.uid}`]: null, [`hands/${p.uid}`]: null }); w.append(k); }
+    if (loc && p.uid !== uid) { const k = el('button', 'x', 'ลบ'); k.onclick = e => { e.stopPropagation(); hostUpdate({ [`players/${p.uid}`]: null }); }; w.append(k); }
     w.append(el('div', 'st' + (ok ? ' ok' : ''), ok ? 'เลือกครบแล้ว' : p.picks.length ? `เลือกอีก ${n - p.picks.length} ตัว` : 'ยังไม่เลือก'));
     return w;
   }));
   const why = !room.pun.trim() ? 'ใส่บทลงโทษก่อน' : list.length < 2 ? 'ต้องมีผู้เล่นอย่างน้อย 2 คน' : !list.every(p => Rules.ready(p, n)) ? 'ยังมีคนเลือกเลขไม่ครบ' : '';
   $('start').hidden = !host; $('start').disabled = !!why;
-  $('why').textContent = host ? why : (why ? 'รอทุกคนเลือกเลขให้ครบ…' : 'รอหัวห้องเริ่มเกม…');
+  $('why').textContent = loc ? (why === 'ยังมีคนเลือกเลขไม่ครบ' ? 'แตะชื่อของแต่ละคนเพื่อเลือกเลข' : why) : host ? why : (why ? 'รอทุกคนเลือกเลขให้ครบ…' : 'รอหัวห้องเริ่มเกม…');
   $('toPick').textContent = ready ? 'แก้เลขของคุณ' : 'เลือกเลขของคุณ';
   renderHand();
 }
 
 function renderPick() {
   show('pick');
-  const p = me(), n = room.n;
+  const p = pickTarget(), n = room.n, loc = !!room.local;
+  $('pickTitle').textContent = loc ? `เลือกเลขของ ${p.name}` : 'เลือกเลขของคุณ'; $('ppre').textContent = loc ? `ถ้าเลขของ ${p.name} ออกครบ ต้อง` : 'ถ้าเลขออกครบ คุณต้อง'; $('pchipsL').textContent = loc ? 'เลขที่เลือก' : 'เลขของคุณ';
   $('ppun').textContent = room.pun; $('pnum').textContent = `เลือก ${n} ตัวเลข`;
   $('nums').replaceChildren(...[1, 2, 3, 4, 5, 6].map(v => {
     const on = p.picks.includes(v), b = el('button', on ? 'on' : '', v);
@@ -366,7 +389,7 @@ function renderPick() {
   }));
   $('chips').replaceChildren(...p.picks.map(v => el('span', 'chip', v)));
   const ok = Rules.ready(p, n);
-  $('confirmPick').disabled = !ok; $('confirmPick').textContent = ok ? 'ยืนยันเลข' : `เลือกอีก ${n - p.picks.length} ตัว`;
+  $('confirmPick').disabled = !ok; $('confirmPick').textContent = ok ? (loc ? 'ยืนยัน ให้คนต่อไป' : 'ยืนยันเลข') : `เลือกอีก ${n - p.picks.length} ตัว`;
 }
 
 function renderWait() {
@@ -381,8 +404,9 @@ function renderWait() {
 
 function renderSetup() {
   show('setup');
-  $('setName').hidden = editing; $('saveSetup').textContent = editing ? 'บันทึก' : solo ? 'เริ่มทดลองเล่น' : 'สร้างห้อง';
-  $('setupTitle').textContent = solo && !editing ? 'ทดลองเล่นคนเดียว' : 'ตั้งกติกา';
+  $('setName').hidden = editing; $('saveSetup').textContent = editing ? 'บันทึก' : localSetup ? 'ต่อไป: เพิ่มเพื่อน' : solo ? 'เริ่มทดลองเล่น' : 'สร้างห้อง';
+  const loc = isLocal(); $('cardPanel').hidden = loc; $('setName').querySelector('h3').textContent = localSetup ? 'ชื่อผู้เล่นคนแรก' : 'ชื่อของคุณ';
+  $('setupTitle').textContent = loc ? 'เล่นเครื่องเดียว' : solo && !editing ? 'ทดลองเล่นคนเดียว' : 'ตั้งกติกา';
   const custom = customOpen || !PRE.includes(draft.pun); // "เพิ่มเอง" ถูกเลือกอยู่
   const chips = PRE.map(t => { const b = el('button', !custom && draft.pun === t ? 'on' : '', t); b.onclick = () => { customOpen = false; draft.pun = t; renderSetup(); }; return b; });
   const add = el('button', custom ? 'on' : '', '✏️ เพิ่มเอง');
@@ -505,7 +529,7 @@ function renderPlay() {
   }
   $('board').replaceChildren(...Rules.list(vr).map(p => {
     const left = Rules.left(p, rolls).length, w = el('div', 'pl' + (left === 1 ? ' near' : '') + (p.uid === uid ? ' me' : ''));
-    w.append(el('b', '', p.name + (p.uid === uid ? ' (คุณ)' : '') + (isStale(p) && p.uid !== uid ? ' 📴' : '') + (handOf(p.uid).length ? ` 🃏${handOf(p.uid).length}` : '') + (left === 1 ? ' 😱' : '')));
+    w.append(el('b', '', p.name + (p.uid === uid && !room.local ? ' (คุณ)' : '') + (isStale(p) && p.uid !== uid ? ' 📴' : '') + (handOf(p.uid).length ? ` 🃏${handOf(p.uid).length}` : '') + (left === 1 ? ' 😱' : '')));
     const g = el('div', 'balls'); p.picks.forEach(v => g.append(el('span', 'ball' + (rolls.includes(v) ? ' hit' : ''), v)));
     w.append(g); return w;
   }));
@@ -533,6 +557,8 @@ async function boot() {
   $('mockBanner').hidden = !db.mock;
   const nameVal = () => store.get(NAME) || '';
   $('goCreate').onclick = () => { say(''); exitSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 3, cardMode: 'off' }; $('nameC').value = nameVal(); renderSetup(); };
+  $('goLocal').onclick = () => { say(''); enterSolo(true); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 2, cardMode: 'off' }; $('nameC').value = nameVal() || 'ฉัน'; renderSetup(); };
+  $('addFriend').onsubmit = addFriend;
   $('goSolo').onclick = () => { say(''); enterSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 2, cardMode: 'hand' }; $('nameC').value = nameVal() || 'ฉัน'; renderSetup(); };
   $('goJoin').onclick = () => { say(''); $('nameJ').value = nameVal(); $('codeIn').value = ''; codeTiles(); show('join'); $('codeIn').focus(); };
   $('saveSetup').onclick = () => (editing ? saveEdit() : createRoom());
@@ -541,7 +567,7 @@ async function boot() {
   $('b-join').onclick = () => { say(''); show('home'); };
   $('b-lobby').onclick = $('b-wait').onclick = leaveRoom;
   $('b-pick').onclick = () => { uiView = 'lobby'; render(); };
-  $('confirmPick').onclick = () => { uiView = null; render(); };
+  $('confirmPick').onclick = () => { uiView = room && room.local ? 'lobby' : null; render(); };
   $('toPick').onclick = $('wEdit').onclick = () => { uiView = 'pick'; render(); };
   $('editSet').onclick = () => { customOpen = false; editing = true; draft = { pun: room.pun, n: room.n, cardMode: modeOf(room) }; uiView = 'setup'; render(); };
   $('pun').oninput = () => { draft.pun = $('pun').value; renderSetup(); };
@@ -553,7 +579,7 @@ async function boot() {
   $('mute').onclick = () => { Fx.setMuted(!Fx.muted); $('mute').textContent = Fx.muted ? '🔇' : '🔊'; };
   show('home');
   // กลับเข้าห้องเดิมหลังรีเฟรช (ห้องจริง หรือห้องทดลองคนเดียว) และกลับไปหน้าเดิม (เลือกเลข/ล็อบบี้)
-  try { const v = sessionStorage.getItem('dice-view'); if (v === 'pick' || v === 'lobby') uiView = v; } catch {}
+  try { const v = sessionStorage.getItem('dice-view'); if (v === 'pick' || v === 'lobby') uiView = v; pickUid = sessionStorage.getItem('dice-pickuid') || null; } catch {}
   let soloSaved = null; try { soloSaved = JSON.parse(store.get(SOLO_KEY) || 'null'); } catch {}
   const last = store.get(LAST);
   if (soloSaved && soloSaved.code) {

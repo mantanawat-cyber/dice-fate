@@ -98,6 +98,7 @@ input:focus{border-color:var(--gold)}
 .who .st{font-size:14px;font-weight:600;color:var(--dim);white-space:nowrap}
 .who .st.ok{color:var(--ok)}
 .x{border:0;background:none;color:var(--err);padding:2px 8px}
+.who.tap{cursor:pointer}.who.tap .st::after{content:' ›';color:var(--dim)}
 .avs{display:flex;gap:14px;flex-wrap:wrap}
 .avs>div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;max-width:64px}
 .avs span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -213,7 +214,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="foot">
     <button class="big" id="goCreate">สร้างห้อง</button>
     <button class="big gold" id="goJoin">เข้าร่วมห้อง</button>
-    <button class="big ghost" id="goSolo" style="font-size:16px;padding:10px">🧪 ทดลองเล่นคนเดียว (มีบอท)</button>
+    <div class="foot2"><button class="big ghost" id="goLocal" style="font-size:15px;padding:10px 6px">👥 เล่นเครื่องเดียว</button><button class="big ghost" id="goSolo" style="font-size:15px;padding:10px 6px">🧪 ทดลองมีบอท</button></div>
     <p class="sub">เล่นได้ตั้งแต่ 2 คน</p>
   </div>
 </div>
@@ -231,7 +232,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
     <h3>เล่นคนละกี่ตัวเลข <small style="font-weight:400;color:var(--dim);font-size:13px">ยิ่งเลือกมาก ยิ่งลุ้นนาน</small></h3>
     <div class="cnt" id="counts"></div>
   </div>
-  <div class="panel">
+  <div class="panel" id="cardPanel">
     <h3>🃏 โหมดการ์ด</h3><div class="cnt3" id="cardTog"><button id="cardOff">ปิด</button><button id="cardOn">จั่วใช้ทันที</button><button id="cardHand">สะสมการ์ด</button></div>
     <p class="hint" id="cardHint"></p>
   </div>
@@ -250,11 +251,12 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 <!-- ล็อบบี้ -->
 <div class="screen" id="v-lobby" hidden>
   <div class="top"><button class="back" id="b-lobby" aria-label="ออกจากห้อง">←</button><h2>ห้องของคุณ</h2><button class="themeBtn" style="margin-left:auto" aria-label="เปลี่ยนธีมสี">🎨</button></div>
-  <p class="sub">บอกรหัสนี้ให้เพื่อน</p>
+  <p class="sub" id="codeHint">บอกรหัสนี้ให้เพื่อน</p>
   <div class="tiles" id="codeTiles"></div>
-  <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><span class="dim" id="ln"></span><br><span class="dim" id="lcard" hidden style="color:var(--gold)"></span><br><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
+  <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><div class="dim" id="ln"></div><div class="dim" id="lcard" hidden style="color:var(--gold)"></div><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
   <h3 style="margin:12px 0 0;font-size:17px" id="lcount"></h3>
   <div id="plist"></div>
+  <form id="addFriend" class="row" style="flex-wrap:nowrap;margin-top:10px" hidden><input id="friendName" maxlength="20" placeholder="พิมพ์ชื่อเพื่อน" aria-label="ชื่อเพื่อน" autocomplete="off"><button style="white-space:nowrap">+ เพิ่มเพื่อน</button></form>
   <div class="handbox" id="myHandL" hidden></div>
   <div class="foot">
     <p class="sub" id="why" style="margin:0;font-size:14px"></p>
@@ -264,11 +266,11 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 
 <!-- เลือกเลข -->
 <div class="screen" id="v-pick" hidden>
-  <div class="top"><button class="back" id="b-pick" aria-label="ย้อนกลับ">←</button><h2>เลือกเลขของคุณ</h2></div>
-  <div class="pun"><span class="dim">ถ้าเลขออกครบ คุณต้อง</span><b id="ppun"></b></div>
+  <div class="top"><button class="back" id="b-pick" aria-label="ย้อนกลับ">←</button><h2 id="pickTitle">เลือกเลขของคุณ</h2></div>
+  <div class="pun"><span class="dim" id="ppre">ถ้าเลขออกครบ คุณต้อง</span><b id="ppun"></b></div>
   <p class="center" style="font-weight:600;margin:10px 0 0" id="pnum"></p>
   <div class="nums" id="nums"></div>
-  <div class="chips"><span class="dim" style="color:var(--dim)">เลขของคุณ</span><span class="row" id="chips" style="flex-wrap:nowrap"></span></div>
+  <div class="chips"><span class="dim" id="pchipsL" style="color:var(--dim)">เลขของคุณ</span><span class="row" id="chips" style="flex-wrap:nowrap"></span></div>
   <div class="foot"><button class="big" id="confirmPick">ยืนยันเลข</button></div>
 </div>
 

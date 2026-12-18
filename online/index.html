@@ -149,10 +149,17 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 #stage{cursor:pointer}
 /* โหมดการ์ด */
 .cnt3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cnt3 button{padding:7px 4px;font-size:15px}
-#myHand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:-2px 0 8px;font-size:13px}
-#myHand .hl{color:var(--dim)}
-.hchip{padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--pill);color:var(--ink);font-weight:600;white-space:nowrap}
-.hchip.fit{border-color:var(--ok);color:var(--ok)}
+/* การ์ดในมือ (โหมดสะสม): ป้ายแตะดูรายละเอียดได้ เขียว = ใช้ได้กับบทลงโทษตอนนี้ เทา = ยังใช้ไม่ได้ */
+.handbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:6px 0 8px;font-size:13px}
+.handbox .hl{color:var(--dim)}
+.hchip{padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--pill);color:var(--ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
+.hchip.fit{border-color:var(--ok);color:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 40%,transparent)}
+.hchip.dim{opacity:.55}
+.cs-top{display:flex;align-items:center;gap:12px;margin:4px 0 10px}.cs-top .badge{flex:none;width:54px;height:72px;border-radius:12px;border:2px solid var(--gold);background:linear-gradient(var(--g1),var(--g2));color:var(--gink);display:grid;place-items:center;align-content:center;text-align:center;font-weight:800;line-height:1.1}
+.cs-top .badge b{font-size:28px;display:block}.cs-top .badge small{font-size:11px}
+.cs-top h3{margin:0}.cs-top .sub2{color:var(--dim);font-size:14px}
+.cs-line{margin:8px 0;font-size:15px;line-height:1.4}.cs-state{padding:8px 12px;border-radius:12px;background:var(--pill);border:1px solid var(--line);font-weight:600}
+.cs-state.ok{border-color:var(--ok);color:var(--ok)}
 .crow.keep .co{color:var(--gold);font-size:15px}
 #cardHint{font-size:13px;margin-top:6px}
 #cardBox{display:grid;gap:8px}
@@ -172,7 +179,7 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 .crow:not(.open) .co{visibility:hidden}.crow.safe .co{color:var(--ok)}.crow.miss .co{color:var(--ink);font-weight:400;font-size:15px}
 /* ปุ่ม/แผ่นเลือกธีม */
 .themeBtn{width:40px;height:40px;padding:0;border-radius:14px;font-size:19px;display:grid;place-items:center;flex:none}
-#themeSheet{position:fixed;inset:0;z-index:7;display:grid;align-items:end;justify-items:center;padding:12px;background:var(--scrim)}
+#themeSheet,#cardSheet{position:fixed;inset:0;z-index:7;display:grid;align-items:end;justify-items:center;padding:12px;background:var(--scrim)}
 .sheet{width:min(100%,420px);max-height:100%;overflow:auto;background:linear-gradient(var(--res1),var(--res2));border:2px solid var(--gold);border-radius:24px;padding:14px;color:var(--ink)}
 .sheet h3{margin:0 0 4px;font-size:18px}
 .th{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:9px 12px;border-radius:16px;text-align:left;font-weight:600}
@@ -248,6 +255,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="pun"><span class="dim">บทลงโทษ</span><b id="lpun"></b><span class="dim" id="ln"></span><br><span class="dim" id="lcard" hidden style="color:var(--gold)"></span><br><button class="edit" id="editSet" hidden>✎ แก้ไข</button></div>
   <h3 style="margin:12px 0 0;font-size:17px" id="lcount"></h3>
   <div id="plist"></div>
+  <div class="handbox" id="myHandL" hidden></div>
   <div class="foot">
     <p class="sub" id="why" style="margin:0;font-size:14px"></p>
     <div class="foot2"><button class="big" id="start" hidden>เริ่มเกม</button><button class="big ghost" id="toPick">เลือกเลขของคุณ</button></div>
@@ -271,6 +279,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="wait-t" id="wmsg"></div>
   <p class="sub">เลขล็อกแล้ว เปลี่ยนได้ในรอบถัดไป</p>
   <div class="chips" id="wchips"></div>
+  <div class="handbox" id="myHandW" hidden></div>
   <h3 style="margin:10px 0 6px;font-size:16px">ในห้องตอนนี้</h3>
   <div class="avs" id="wavs"></div>
   <div class="foot"><button class="big ghost" id="wEdit">แก้เลขของคุณ</button></div>
@@ -282,7 +291,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="sub">รหัสห้อง <b id="pcode"></b></div>
   <div id="stage"><div id="flat" hidden></div></div>
   <div id="last" aria-live="polite"></div>
-  <div id="myHand" hidden></div>
+  <div class="handbox" id="myHand" hidden></div>
   <div id="board"></div>
   <button class="big" id="roll" hidden>🎲 ทอยลูกเต๋า</button>
   <p class="sub" id="waitroll" hidden>รอหัวห้องทอยลูกเต๋า…</p>
@@ -290,6 +299,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
 </main>
 <div id="bokeh" aria-hidden="true"></div>
 <div id="themeSheet" hidden role="dialog" aria-label="เลือกธีมสี"><div class="sheet"><h3>🎨 เลือกธีม</h3><div id="themeList"></div><button class="big ghost" id="themeClose">ปิด</button></div></div>
+<div id="cardSheet" hidden role="dialog" aria-label="รายละเอียดการ์ด"><div class="sheet"><div class="cs-top"><div class="badge" id="csBadge"></div><div><h3 id="csName"></h3><div class="sub2" id="csCount"></div></div></div><p class="cs-line" id="csUse"></p><p class="cs-line">วิธีใช้: <b>ระบบใช้ให้อัตโนมัติ</b>เมื่อคุณแพ้และการ์ดตรงกับบทลงโทษ ไม่ต้องกดเอง ใช้แล้วการ์ดใบนั้นหมดมือ</p><p class="cs-line cs-state" id="csState"></p><button class="big ghost" id="csClose">ปิด</button></div></div>
 <div id="vig"></div>
 <div id="result" hidden role="dialog" aria-label="ผลรอบนี้"><div class="card">
   <div class="boom">💥</div>

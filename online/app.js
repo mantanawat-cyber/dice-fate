@@ -352,6 +352,7 @@ function renderLobbyList() {
   $('start').hidden = !host; $('start').disabled = !!why;
   $('why').textContent = host ? why : (why ? 'รอทุกคนเลือกเลขให้ครบ…' : 'รอหัวห้องเริ่มเกม…');
   $('toPick').textContent = ready ? 'แก้เลขของคุณ' : 'เลือกเลขของคุณ';
+  renderHand();
 }
 
 function renderPick() {
@@ -375,6 +376,7 @@ function renderWait() {
   $('wmsg').textContent = allReady ? 'รอหัวห้องเริ่มเกม' : 'รอเพื่อนเลือกเลข';
   $('wchips').replaceChildren(...me().picks.map(v => el('span', 'chip', v)));
   $('wavs').replaceChildren(...list.map(p => { const d = el('div'); d.append(avatar(p, list), el('span', '', p.name)); return d; }));
+  renderHand();
 }
 
 function renderSetup() {
@@ -453,11 +455,27 @@ function scheduleReveal() {
     cardRows(L).some(r => r.o.safe) ? [660, 880, 1175].forEach((f, i) => Fx.tone(f, .25, 'sine', .18, i * .1)) : Fx.tone(520, .2, 'triangle', .15);
   }, 1100);
 }
-// การ์ดในมือของเรา (โหมดสะสม) แสดงใต้แถบสถานะ
+// การ์ดในมือของเรา (โหมดสะสม): แสดงในล็อบบี้ หน้ารอ และหน้าเล่น แตะป้ายดูรายละเอียด
 function renderHand() {
-  const box = $('myHand'), hand = modeOf(room) === 'hand' ? handOf(uid) : [];
-  box.hidden = !hand.length; if (!hand.length) return box.replaceChildren();
-  box.replaceChildren(el('span', 'hl', 'การ์ดของคุณ'), ...hand.map(i => el('span', 'hchip' + (CARDS[i].pun === String(room.pun).trim() ? ' fit' : ''), '🛡️ ' + CARDS[i].short.join(' '))));
+  const hand = modeOf(room) === 'hand' ? handOf(uid) : [], boxes = document.querySelectorAll('.handbox');
+  boxes.forEach(box => {
+    box.hidden = !hand.length; if (!hand.length) return box.replaceChildren();
+    const count = {}; hand.forEach(i => { count[i] = (count[i] || 0) + 1; });
+    const fitNow = i => CARDS[i].pun === String(room.pun).trim();
+    box.replaceChildren(el('span', 'hl', 'การ์ดของคุณ · แตะดู'), ...Object.keys(count).map(Number).map(i => {
+      const b = el('button', 'hchip ' + (fitNow(i) ? 'fit' : 'dim'), '🛡️ ' + CARDS[i].short.join(' ') + (count[i] > 1 ? ` ×${count[i]}` : ''));
+      b.type = 'button'; b.onclick = () => openCardInfo(i); return b;
+    }));
+  });
+}
+function openCardInfo(i) {
+  const c = CARDS[i], n = handOf(uid).filter(x => x === i).length, fit = c.pun === String(room.pun).trim();
+  $('csBadge').replaceChildren(el('b', '', c.short[0]), el('small', '', c.short[1]));
+  $('csName').textContent = c.name; $('csCount').textContent = `คุณมี ${n} ใบ`;
+  $('csUse').textContent = `ใช้ป้องกันเมื่อโดนบทลงโทษ “${c.pun}”`;
+  const st = $('csState'); st.classList.toggle('ok', fit);
+  st.textContent = fit ? '✅ ใช้ได้กับบทลงโทษของห้องตอนนี้ — ถ้าแพ้รอบหน้า จะรอดตัว' : `⏳ ยังใช้ไม่ได้ บทลงโทษของห้องตอนนี้คือ “${room.pun}” (เก็บไว้จนกว่าจะโดน “${c.pun}”)`;
+  $('cardSheet').hidden = false;
 }
 
 function celebrateLoss() {
@@ -510,6 +528,8 @@ async function boot() {
   document.querySelectorAll('.themeBtn').forEach(b => { b.onclick = openThemes; });
   $('themeClose').onclick = () => { $('themeSheet').hidden = true; };
   $('themeSheet').onclick = e => { if (e.target === $('themeSheet')) $('themeSheet').hidden = true; };
+  $('csClose').onclick = () => { $('cardSheet').hidden = true; };
+  $('cardSheet').onclick = e => { if (e.target === $('cardSheet')) $('cardSheet').hidden = true; };
   $('mockBanner').hidden = !db.mock;
   const nameVal = () => store.get(NAME) || '';
   $('goCreate').onclick = () => { say(''); exitSolo(); customOpen = false; editing = false; uiView = null; draft = { pun: PRE[0], n: 3, cardMode: 'off' }; $('nameC').value = nameVal(); renderSetup(); };

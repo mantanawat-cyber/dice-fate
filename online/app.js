@@ -712,7 +712,7 @@ function renderHilo() {
   const S = hlSetOf(room), TITLE = { 2: S.high + ' 🍺', 1: S.low + ' 🥃', 0: 'รอดตัว 🎉', '-1': 'ไม่ได้เลือก (ข้ามรอบนี้)' };
   $('hlRes').replaceChildren(...[2, 1, 0, -1].map(h => {
     const g = rows.filter(r => r.hits === h); if (!g.length) return null;
-    const box = el('div', 'hgrp h' + Math.max(h, 0) + (h < 0 ? ' skip' : '')); box.append(el('div', 'hgh', `${TITLE[h]} · ${g.length} คน`));
+    const box = el('div', 'hgrp h' + Math.max(h, 0) + (h < 0 ? ' skip' : '')); box.append(el('div', 'hgh', TITLE[h]));
     g.forEach(({ p, pk }) => { const r = el('div', 'hrow' + (p.uid === uid && !room.local ? ' me' : '')), b = el('div', 'balls');
       pk.forEach(v => b.append(dieEl(v, hl.dice.includes(v) ? 'hit' : 'off')));
       r.append(el('b', '', p.name + (p.uid === uid && !room.local ? ' (คุณ)' : '')), b); box.append(r); });

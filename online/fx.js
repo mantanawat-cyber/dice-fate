@@ -147,31 +147,29 @@ const Fx = (() => {
   function placeDice() { [die, die2].forEach((d, i) => { d.visible = true; d.position.set(spot(i), .7, 0); }); shadow.visible = false; ring.material.opacity = 0; zoom = 0; }
   const faceUp = (d, v) => d.quaternion.copy(rest(v).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (d6() - 3.5) * .12)));
   function settle() { let n = 0; (function f() { draw(); if (++n < 16 && shakeAmp > .003) hlRaf = requestAnimationFrame(f); })(); }
-  // วางฝาครอบลูกเต๋า (ซ่อนแต้ม) drop = ให้ฝาหล่นลงมา
-  function hiloReady(drop) {
-    if (!ensureHilo()) { if (flatEl) { flatEl.hidden = false; flatEl.textContent = '🥣'; } return; }
-    cancelAnimationFrame(hlRaf); placeDice(); faceUp(die, d6()); faceUp(die2, d6());
-    cup.visible = true; cup.scale.setScalar(1); cup.rotation.set(0, 0, 0); cup.position.set(0, 0, 0);
-    if (!drop || calm) return draw();
-    let t0; const step = now => { t0 = t0 || now; const k = Math.min(1, (now - t0) / 380); cup.position.y = 3.2 * (1 - k * k); draw();
-      if (k < 1) hlRaf = requestAnimationFrame(step); else { tone(150, .14, 'triangle', .4, 0, 70); buzz(25); shakeAmp = .1; settle(); } };
-    hlRaf = requestAnimationFrame(step);
+  // วางลูกเต๋า 2 ลูกให้เห็นบนโต๊ะ (ยังไม่มีฝา) แสดงแต้ม a, b (ถ้าไม่ระบุ สุ่มหน้าที่เห็นเฉยๆ)
+  function hiloReady(a, b) {
+    if (!ensureHilo()) { if (flatEl) { flatEl.hidden = false; flatEl.textContent = a ? a + ' · ' + b : '🎲'; } return; }
+    cancelAnimationFrame(hlRaf); placeDice(); faceUp(die, a || d6()); faceUp(die2, b || d6());
+    cup.visible = false; draw();
   }
-  // เขย่าฝา แล้วเปิดฝา เผยแต้ม a, b
+  // ฝาหล่นปิดลูกเต๋า เขย่า แล้วยกฝาเผยแต้ม a, b
   function hiloReveal(a, b, done) {
     if (!ensureHilo()) { if (flatEl) { flatEl.hidden = false; flatEl.textContent = '…'; } return setTimeout(() => { if (flatEl) flatEl.textContent = a + ' · ' + b; done(); }, 900); }
-    cancelAnimationFrame(hlRaf); placeDice(); faceUp(die, a); faceUp(die2, b);
-    cup.visible = true; cup.scale.setScalar(1); cup.rotation.set(0, 0, 0); cup.position.set(0, 0, 0);
-    const T1 = calm ? 200 : 1300, T2 = calm ? 150 : 650; let t0, tick = 0, lifted = false;
+    cancelAnimationFrame(hlRaf); placeDice();
+    cup.visible = true; cup.scale.setScalar(1); cup.rotation.set(0, 0, 0); cup.position.set(0, 3.2, 0);
+    const D = calm ? 1 : 380, T1 = calm ? 200 : 1300, T2 = calm ? 150 : 650; let t0, tick = 0, lifted = false, landed = false;
     const step = now => {
       t0 = t0 || now; const el = now - t0;
-      if (el < T1) {
-        const amp = .32 * (1 - el / T1 * .3);
-        cup.position.set(Math.sin(el / 38) * amp, Math.abs(Math.sin(el / 55)) * .22, Math.cos(el / 44) * amp * .8); cup.rotation.z = Math.sin(el / 31) * .06;
-        const beat = Math.floor(el / 90); if (beat > tick) { tick = beat; tone(300 + (beat % 3) * 90, .05, 'square', .06); buzz(8); }
+      if (el < D) { const k = el / D; cup.position.y = 3.2 * (1 - k * k); }
+      else if (el < D + T1) {
+        if (!landed) { landed = true; tone(150, .14, 'triangle', .4, 0, 70); buzz(25); }
+        const e = el - D, amp = .32 * (1 - e / T1 * .3);
+        cup.position.set(Math.sin(e / 38) * amp, Math.abs(Math.sin(e / 55)) * .22, Math.cos(e / 44) * amp * .8); cup.rotation.z = Math.sin(e / 31) * .06;
+        const beat = Math.floor(e / 90); if (beat > tick) { tick = beat; tone(300 + (beat % 3) * 90, .05, 'square', .06); buzz(8); }
       } else {
-        if (!lifted) { lifted = true; tone(300, .25, 'sawtooth', .08, 0, 900); }
-        const k = Math.min(1, (el - T1) / T2), e = 1 - Math.pow(1 - k, 3);
+        if (!lifted) { lifted = true; cup.position.set(0, 0, 0); faceUp(die, a); faceUp(die2, b); tone(300, .25, 'sawtooth', .08, 0, 900); }
+        const k = Math.min(1, (el - D - T1) / T2), e = 1 - Math.pow(1 - k, 3);
         cup.position.set(e * 1.2, e * 3.4, -e * .6); cup.rotation.set(0, 0, -e * .9); cup.scale.setScalar(1 - e * .25);
         if (k >= 1) { cup.visible = false; tone(880, .25, 'sine', .2); tone(1320, .35, 'sine', .15, .08); flash(); burst(1.3, spot(0), 0); burst(1.3, spot(1), 0); shakeAmp = calm ? 0 : .12; settle(); return done(); }
       }

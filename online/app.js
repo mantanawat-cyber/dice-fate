@@ -111,7 +111,7 @@ function cardRows(L) {
   return [];
 }
 const handOf = u => ((room && room.hands) || {})[u] || [];
-let hlPrep = 0, hlShown = 0, hlDone = 0, hlFx = 0, shSel = [], cardsOpen = false, cardTimer = null, spinTimer = null, spinDone = false;
+let hlLast = null, hlPrep = 0, hlShown = 0, hlDone = 0, hlFx = 0, shSel = [], cardsOpen = false, cardTimer = null, spinTimer = null, spinDone = false;
 
 /* ---------- ฉากหลังโบเก้ ---------- */
 function makeBokeh() {
@@ -257,7 +257,7 @@ async function checkTakeover() {
   const r = await db.ref(`rooms/${code}/hostUid`).transaction(cur => (cur === old ? uid : undefined));
   if (r.committed) say('หัวห้องหลุด — คุณเป็นหัวห้องคนใหม่');
 }
-function leaveLocal() { $('hlSheet').hidden = true; hlPrep = hlShown = hlDone = hlFx = 0; exitSolo(); uiView = null; editing = false; $('result').hidden = true; unwatch(); code = null; room = null; store.set(LAST, null); store.set(SOLO_KEY, null); show('home'); }
+function leaveLocal() { $('hlSheet').hidden = true; hlLast = null; hlPrep = hlShown = hlDone = hlFx = 0; exitSolo(); uiView = null; editing = false; $('result').hidden = true; unwatch(); code = null; room = null; store.set(LAST, null); store.set(SOLO_KEY, null); show('home'); }
 
 // บอทสำหรับทดลองเล่น: เลือกเลขไว้แล้วอย่างสุ่ม (อาจซ้ำกับบอทอีกตัว เพื่อดูกรณีแพ้พร้อมกัน)
 function makeBots(n) {
@@ -345,8 +345,8 @@ function addFriend(e) {
 }
 const shareClear = () => { shSel = []; return Object.fromEntries(Object.entries(room.players || {}).filter(([, p]) => (p.shareWith || []).length).map(([u]) => [`players/${u}/shareWith`, null])); };
 const randPair = () => { const a = []; while (a.length < 2) { const v = Rules.d6(); if (!a.includes(v)) a.push(v); } return a.sort(); };
-// เริ่มรอบไฮโลใหม่: ล้างเลขของทุกคน (บอทสุ่มเลขใหม่) แต้มไม่อยู่ในฐานข้อมูลจนกว่าจะเปิดฝา
-const hlRoundPatch = r => ({ hl: { st: 'pick', r }, ...Object.fromEntries(Rules.list(room).map(p => [`players/${p.uid}/picks`, /^bot_/.test(p.uid) ? randPair() : null])) });
+// เริ่มรอบไฮโลใหม่: ผู้เล่นใช้เลขเดิมต่อจนกว่าจะกดเปลี่ยนเอง (มีแต่บอทที่สุ่มเลขใหม่ทุกรอบ) แต้มไม่อยู่ในฐานข้อมูลจนกว่าจะเปิดฝา
+const hlRoundPatch = r => ({ hl: { st: 'pick', r }, ...Object.fromEntries(Rules.list(room).filter(p => /^bot_/.test(p.uid)).map(p => [`players/${p.uid}/picks`, randPair()])) });
 function startGame() { hostUpdate({ phase: 'play', rolls: null, draws: null, used: null, drawnPun: null, ...(isHilo(room) ? hlRoundPatch(1) : {}), ...shareClear() }); }
 async function hiloOpen() {
   if (!isHost() || animating || !room || room.phase !== 'play') return; const hl = hlOf(); if (hl.st !== 'pick') return;
@@ -394,7 +394,7 @@ function stageTap() {
   if (room && isHilo(room) && room.phase === 'play') { // ไฮโล: หัวห้องแตะฝาเพื่อเปิดได้ (ไม่รับแตะช่วงอนิเมชัน/หลังเปิดใหม่ๆ)
     if (animating || hlOf().st !== 'pick' || Date.now() - lastRollEnd < 700) return;
     if (isHost()) return hiloOpen();
-    setStatus(['รอหัวห้องเปิดฝา…']); clearTimeout(hintTimer); hintTimer = setTimeout(() => { if (!animating && room) renderHilo(); }, 1500); return;
+    setStatus(['รอหัวห้องเขย่า…']); clearTimeout(hintTimer); hintTimer = setTimeout(() => { if (!animating && room) renderHilo(); }, 1500); return;
   }
   if (!room || isHilo(room) || room.phase !== 'play' || animating || rolling || Rules.losers(vroom()).length) return;
   if (Date.now() - lastRollEnd < 700) return;
@@ -404,7 +404,7 @@ function stageTap() {
   roll();
 }
 const again = () => hostUpdate(isHilo(room) ? hlRoundPatch((hlOf().r || 1) + 1) : { rolls: null, draws: null, used: null, drawnPun: null, ...shareClear() }); // การ์ดในมือ (hands) เก็บไว้ต่อ
-const editSetup = () => hostUpdate({ phase: 'lobby', rolls: null, draws: null, used: null, drawnPun: null, ...(isHilo(room) ? { hl: null, ...Object.fromEntries(Rules.list(room).map(p => [`players/${p.uid}/picks`, null])) } : {}), ...shareClear() });
+const editSetup = () => hostUpdate({ phase: 'lobby', rolls: null, draws: null, used: null, drawnPun: null, ...(isHilo(room) ? { hl: null } : {}), ...shareClear() });
 
 /* ---------- วาดหน้าจอ ---------- */
 function render() {
@@ -500,7 +500,7 @@ function renderSetup() {
   const hiS = draft.gameMode === 'hilo';
   $('modePanel').hidden = false; $('gmClassic').className = hiS ? '' : 'on'; $('gmHilo').className = hiS ? 'on' : '';
   $('punPanel').hidden = hiS; $('cntPanel').hidden = hiS; $('coverPanel').hidden = hiS; $('hlSetPanel').hidden = !hiS; $('hsGlass').className = draft.hlSet === 'sip' ? '' : 'on'; $('hsSip').className = draft.hlSet === 'sip' ? 'on' : ''; $('cvOn').className = draft.cover ? 'on' : ''; $('cvOff').className = draft.cover ? '' : 'on';
-  $('gmHint').textContent = hiS ? 'ลูกเต๋า 2 ลูกอยู่ใต้ฝา ทุกคนเลือก 2 เลขโดยไม่รู้แต้ม เปิดฝาแล้วเลขตรงลูกเต๋า 1 ลูก = ' + HL_SETS[draft.hlSet === 'sip' ? 'sip' : 'glass'].low + ' ตรง 2 ลูก = ' + HL_SETS[draft.hlSet === 'sip' ? 'sip' : 'glass'].high + ' ไม่ตรง = รอด (เล่นต่อได้เรื่อยๆ)' : 'เลือกเลขไว้ก่อน เลขของใครออกครบก่อน คนนั้นโดน';
+  $('gmHint').textContent = hiS ? 'ทุกคนเลือก 2 เลขก่อน แล้วหัวห้องเขย่าลูกเต๋า 2 ลูกใต้ฝา เลขตรงลูกเต๋า 1 ลูก = ' + HL_SETS[draft.hlSet === 'sip' ? 'sip' : 'glass'].low + ' ตรง 2 ลูก = ' + HL_SETS[draft.hlSet === 'sip' ? 'sip' : 'glass'].high + ' ไม่ตรง = รอด (เล่นต่อได้เรื่อยๆ)' : 'เลือกเลขไว้ก่อน เลขของใครออกครบก่อน คนนั้นโดน';
   $('setName').hidden = editing; $('saveSetup').textContent = editing ? 'บันทึก' : localSetup ? 'ต่อไป: เพิ่มเพื่อน' : solo ? 'เริ่มทดลองเล่น' : 'สร้างห้อง';
   const loc = isLocal(); $('cardPanel').hidden = loc || hiS; $('setName').querySelector('h3').textContent = localSetup ? 'ชื่อผู้เล่นคนแรก' : 'ชื่อของคุณ';
   $('setupTitle').textContent = loc ? 'เล่นเครื่องเดียว' : solo && !editing ? 'ทดลองเล่นคนเดียว' : 'ตั้งกติกา';
@@ -537,7 +537,7 @@ function sync() {
   if (!room) return;
   const total = Rules.rolls(room).length;
   if (room.phase === 'play') uiView = null;
-  if (room.phase !== 'play') { shown = 0; primed = true; hlPrep = hlShown = hlDone = hlFx = 0; return render(); }
+  if (room.phase !== 'play') { shown = 0; primed = true; hlPrep = hlShown = hlDone = hlFx = 0; hlLast = null; return render(); }
   if (isHilo(room)) { primed = true; return render(); }
   if (!primed) { shown = total; primed = true; return render(); } // เข้าห้องกลางเกม: ไม่ต้องเล่นย้อน
   if (total < shown) shown = total;                                // เริ่มรอบใหม่
@@ -672,32 +672,32 @@ function renderHilo() {
   $('roomchip').hidden = !!room.local; $('pcode').replaceChildren(...tilesOf(code)); $('mute').textContent = Fx.muted ? '🔇' : '🔊';
   $('punBanner').classList.remove('drawn'); $('punBanner').classList.add('hlb'); document.querySelector('#punBanner .pbl').textContent = 'กติกาไฮโล'; $('rule').textContent = `ตรง 1 ลูก = ${hlSetOf(room).low} · ตรง 2 ลูก = ${hlSetOf(room).high}`;
   const res = $('result'); res.classList.add('hl'); res.querySelector('.card').classList.remove('multi'); $('again').textContent = 'รอบต่อไป ▶'; $('edit').textContent = 'แก้กติกา';
-  $('roll').textContent = '🥣 เปิดฝา'; $('waitroll').textContent = 'รอหัวห้องเปิดฝา…'; $('myHand').hidden = true;
+  $('roll').textContent = '🥣 เขย่า'; $('waitroll').textContent = 'รอหัวห้องเขย่า…'; $('myHand').hidden = true;
   const myPk = me() ? me().picks : [], readyN = list.filter(p => p.picks.length === 2).length;
   $('hlPick').hidden = open;
   if (!open) {
-    if (hlPrep !== hl.r) { hlPrep = hl.r; animating = false; Fx.hiloReady(true); }
+    if (hlPrep !== hl.r) { hlPrep = hl.r; animating = false; Fx.hiloReady(...(hlLast || [])); }
     res.hidden = true; document.body.classList.remove('tense');
     const ready = myPk.length === 2;
-    $('hlT').textContent = ready ? 'ล็อกเลขแล้ว ✅ แตะเลขอื่นเพื่อเปลี่ยน' : 'เลือกเลข 2 ตัว (ไม่รู้ว่าลูกเต๋าออกอะไร)';
+    $('hlT').textContent = ready ? (hl.r > 1 ? 'ล็อกเลขแล้ว ✅ ใช้เลขเดิม · แตะเลขอื่นเพื่อเปลี่ยน' : 'ล็อกเลขแล้ว ✅ แตะเลขอื่นเพื่อเปลี่ยน') : 'เลือกเลข 2 ตัว แล้วรอหัวห้องเขย่า';
     $('hlNums').replaceChildren(...[1, 2, 3, 4, 5, 6].map(v => { const on = myPk.includes(v), b = el('button', on ? 'on' : '', v); b.type = 'button'; b.setAttribute('aria-pressed', on); b.onclick = () => hlToggle(v); return b; }));
-    if (!room.local) setStatus([`พร้อม ${readyN}/${list.length} คน` + (host ? ' · แตะฝาเพื่อเปิดได้' : '')]);
+    if (!room.local) setStatus([`พร้อม ${readyN}/${list.length} คน` + (host ? ' · แตะลูกเต๋าเพื่อเขย่าได้' : '')]);
     if (room.local) { $('hlPick').hidden = true; setStatus([`พร้อม ${readyN}/${list.length} คน · แตะชื่อเพื่อเลือกเลขลับ`]); }
     $('board').replaceChildren(...list.map(p => { const w = el('div', 'pl' + (p.uid === uid && !room.local ? ' me' : '')), ok = p.picks.length === 2;
       if (room.local) { w.classList.add('hltap'); w.onclick = () => openSecret(p.uid); w.append(el('b', '', p.name), el('div', 'hlst' + (ok ? ' ok' : ''), ok ? '✅ ล็อกแล้ว (แตะเพื่อเปลี่ยน)' : '👆 แตะเพื่อเลือกเลข')); return w; }
       w.append(el('b', '', p.name + (p.uid === uid && !room.local ? ' (คุณ)' : '') + (isStale(p) && p.uid !== uid ? ' 📴' : '') + (p.uid === room.hostUid ? ' 👑' : '')));
       if (p.uid === uid) { const g = el('div', 'balls'); p.picks.forEach(v => g.append(dieEl(v, 'sel'))); if (!p.picks.length) g.append(el('span', 'dim', 'ยังไม่เลือก')); w.append(g); } else w.append(el('div', 'hlst' + (ok ? ' ok' : ''), ok ? '✅ ล็อกเลขแล้ว' : '⏳ กำลังเลือก'));
       return w; }));
-    $('roll').hidden = !host; $('roll').disabled = animating; $('roll').textContent = `🥣 เปิดฝา (พร้อม ${readyN}/${list.length})`;
+    $('roll').hidden = !host; $('roll').disabled = animating; $('roll').textContent = `🥣 เขย่า (พร้อม ${readyN}/${list.length})`;
     $('waitroll').hidden = host; $('playfoot').hidden = false;
     return;
   }
   // เปิดฝาแล้ว
   $('hlSheet').hidden = true; $('roll').hidden = true; $('waitroll').hidden = true; $('playfoot').hidden = true;
   if (hlShown !== hl.r) {
-    hlShown = hl.r;
+    hlShown = hl.r; hlLast = [hl.dice[0], hl.dice[1]];
     if (hlPrep === hl.r) { // เห็นรอบนี้ตั้งแต่ต้น: เขย่าแล้วเปิดฝาพร้อมกันทุกเครื่อง
-      animating = true; res.hidden = true; setStatus(['กำลังเปิดฝา…']);
+      animating = true; res.hidden = true; setStatus(['กำลังเขย่า…']);
       Fx.hiloReveal(hl.dice[0], hl.dice[1], () => { animating = false; hlDone = hl.r; lastRollEnd = Date.now(); if (room && room.phase === 'play' && isHilo(room)) renderHilo(); });
     } else { hlPrep = hl.r; Fx.hiloShow(hl.dice[0], hl.dice[1]); hlDone = hl.r; }
   }
@@ -707,7 +707,7 @@ function renderHilo() {
   if (animating || hlDone !== hl.r) return;
   setStatus(['ออก', hl.dice[0], 'และ', hl.dice[1]], worst > 0);
   res.querySelector('.boom').textContent = worst === 2 ? '🍺' : worst === 1 ? '🥃' : '🎉';
-  res.querySelector('.lead').textContent = 'เปิดฝาแล้ว! ลูกเต๋าออก'; $('who').textContent = hl.dice.join('  ·  ');
+  res.querySelector('.lead').textContent = 'เขย่าเสร็จ! ลูกเต๋าออก'; $('who').textContent = hl.dice.join('  ·  ');
   res.querySelector('.card').classList.toggle('multi', rows.length > 3);
   $('hlRes').replaceChildren(...rows.map(({ p, pk, hits }) => {
     const r = el('div', 'hrow h' + Math.max(hits, 0) + (p.uid === uid ? ' me' : '')), g = el('div', 'balls');

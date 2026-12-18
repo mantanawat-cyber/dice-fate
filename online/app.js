@@ -428,6 +428,7 @@ function renderSetup() {
   const loc = isLocal(); $('cardPanel').hidden = loc; $('setName').querySelector('h3').textContent = localSetup ? 'ชื่อผู้เล่นคนแรก' : 'ชื่อของคุณ';
   $('setupTitle').textContent = loc ? 'เล่นเครื่องเดียว' : solo && !editing ? 'ทดลองเล่นคนเดียว' : 'ตั้งกติกา';
   const rnd = draft.punMode === 'random';
+  $('rollPun').hidden = rnd; $('rollPun').onclick = rollPunChip;
   $('pmFixed').className = rnd ? '' : 'on'; $('pmRand').className = rnd ? 'on' : '';
   const custom = !rnd && (customOpen || !PRE.includes(draft.pun)); // "เพิ่มเอง" ถูกเลือกอยู่ (เฉพาะโหมดอันเดียว)
   let chips;
@@ -437,10 +438,9 @@ function renderSetup() {
     $('presets').replaceChildren(...chips, tog);
   } else {
     chips = PRE.map(t => { const b = el('button', !custom && draft.pun === t ? 'on' : '', t); b.onclick = () => { customOpen = false; draft.pun = t; renderSetup(); }; return b; });
-    const dice = el('button', 'dice', '🎲 สุ่มให้'); dice.onclick = () => rollPunChip();
     const add = el('button', custom ? 'on' : '', '✏️ เพิ่มเอง');
     add.onclick = () => { if (!custom) { customOpen = true; draft.pun = ''; } renderSetup(); $('pun').focus(); };
-    $('presets').replaceChildren(...chips, dice, add);
+    $('presets').replaceChildren(...chips, add);
   }
   $('poolHint').hidden = !rnd; if (rnd) { const k = draft.pool.length; $('poolHint').textContent = k < 2 ? `⚠️ เลือกอย่างน้อย 2 อัน (ตอนนี้ ${k})` : `ทุกครั้งที่มีคนแพ้ จะสุ่มจาก ${k} บทลงโทษนี้`; $('poolHint').style.color = k < 2 ? 'var(--hot)' : ''; }
   $('punWrap').hidden = !custom;
@@ -617,6 +617,7 @@ async function boot() {
   $('b-setup').onclick = () => { say(''); if (editing) { editing = false; uiView = null; render(); } else { exitSolo(); show('home'); } };
   $('b-join').onclick = () => { say(''); show('home'); };
   $('b-lobby').onclick = $('b-wait').onclick = leaveRoom;
+  $('exitBtn').onclick = () => { if (confirm(solo ? 'ออกจากเกมนี้และกลับหน้าแรก?' : isHost() ? 'ออกจากเกม? (ถ้ามีคนอื่นอยู่ จะส่งหัวห้องให้คนต่อไป)' : 'ออกจากเกมและกลับหน้าแรก?')) leaveRoom(); };
   $('b-pick').onclick = () => { uiView = 'lobby'; render(); };
   $('confirmPick').onclick = () => { uiView = room && room.local ? 'lobby' : null; render(); };
   $('toPick').onclick = $('wEdit').onclick = () => { uiView = 'pick'; render(); };

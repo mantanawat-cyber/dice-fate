@@ -158,7 +158,7 @@ body.tense #vig{animation:beat .8s infinite}@keyframes beat{0%,100%{opacity:.2}1
 #stage{cursor:pointer}
 /* สุ่มบทลงโทษ */
 .cnt2{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}.cnt2 button{padding:7px 4px;font-size:15px}
-#presets button.dice{border-style:dashed}
+#presets button.dice{border-style:dashed}.h3row{display:flex;align-items:center;justify-content:space-between;gap:8px}#rollPun{padding:5px 12px;font-size:14px;border-style:dashed}
 #presets button.pool.on::before{content:'✓ '}
 @keyframes flick{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
 #presets button.flick{animation:flick .18s}
@@ -239,7 +239,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="top"><button class="back" id="b-setup" aria-label="ย้อนกลับ">←</button><h2 id="setupTitle">ตั้งกติกา</h2></div>
   <div class="panel" id="setName"><h3>ชื่อของคุณ</h3><input id="nameC" maxlength="20" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off"></div>
   <div class="panel">
-    <h3>บทลงโทษ</h3>
+    <h3 class="h3row">บทลงโทษ<button id="rollPun" class="dice" type="button">🎲 สุ่มให้</button></h3>
     <div class="cnt2" id="punMode"><button id="pmFixed">เลือกอันเดียว</button><button id="pmRand">🎲 สุ่มทุกครั้งที่แพ้</button></div>
     <div class="row" id="presets" style="margin-top:8px"></div>
     <p class="hint" id="poolHint" hidden></p>
@@ -309,7 +309,7 @@ body.quake main{animation:q .5s}@keyframes q{20%{transform:translate(-9px,4px)}4
   <div class="phead">
     <button class="roomchip" id="roomchip" type="button" aria-label="รหัสห้อง แตะเพื่อคัดลอก"><span class="rl" id="rcl">ห้อง</span><span class="rtiles" id="pcode"></span></button>
     <span class="grow"></span>
-    <button class="themeBtn" aria-label="เปลี่ยนธีมสี">🎨</button><button id="mute" class="iconBtn" aria-label="เปิดปิดเสียง"></button>
+    <button class="themeBtn" aria-label="เปลี่ยนธีมสี">🎨</button><button id="mute" class="iconBtn" aria-label="เปิดปิดเสียง"></button><button id="exitBtn" class="iconBtn" type="button" aria-label="ออกจากเกม" title="ออกจากเกม">🚪</button>
   </div>
   <div id="punBanner"><span class="pbl">บทลงโทษ</span><b id="rule"></b></div>
   <div id="stage"><div id="flat" hidden></div></div>
